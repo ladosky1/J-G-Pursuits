@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   ActionIcon,
@@ -9,10 +10,8 @@ import {
   Group,
   Loader,
   Modal,
-  Select,
   Stack,
   Text,
-  TextInput,
   Title,
 } from "@mantine/core";
 import {
@@ -25,32 +24,28 @@ import {
 
 import {
   useCategories,
-  useCreateCategory,
   useDeleteCategory,
-  useUpdateCategory,
 } from "../hooks/useCategories";
+
+import CategoryFormModal from "../components/CategoryFormModal";
 
 import type { Category } from "../types/categoryTypes";
 import type { OpportunityType } from "../../opportunities/types/opportunityTypes";
 
-const CATEGORY_TYPES: {
-  value: OpportunityType;
-  label: string;
-}[] = [
-  { value: "job", label: "Jobs" },
-  { value: "gig", label: "Gigs" },
-];
-
 const CategoriesPage = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
+
   const [categoryToEdit, setCategoryToEdit] =
     useState<Category | null>(null);
+
   const [categoryToDelete, setCategoryToDelete] =
     useState<Category | null>(null);
 
-  const [categoryName, setCategoryName] = useState("");
-  const [categoryType, setCategoryType] =
+  const [initialCategoryType, setInitialCategoryType] =
     useState<OpportunityType>("job");
+
+  const [formMutationError, setFormMutationError] =
+    useState<unknown>(null);
 
   const {
     data,
@@ -60,8 +55,6 @@ const CategoriesPage = () => {
     refetch,
   } = useCategories();
 
-  const createCategory = useCreateCategory();
-  const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
 
   const categories = data?.categories ?? [];
@@ -74,62 +67,26 @@ const CategoriesPage = () => {
     (category) => category.type === "gig",
   );
 
-  const isSaving =
-    createCategory.isPending || updateCategory.isPending;
-
   const openCreateModal = () => {
     setCategoryToEdit(null);
-    setCategoryName("");
-    setCategoryType("job");
+    setInitialCategoryType("job");
     setIsFormOpen(true);
   };
 
   const openEditModal = (category: Category) => {
     setCategoryToEdit(category);
-    setCategoryName(category.name);
-    setCategoryType(category.type);
+    setIsFormOpen(true);
+  };
+
+  const openCreateModalForType = (type: OpportunityType) => {
+    setCategoryToEdit(null);
+    setInitialCategoryType(type);
     setIsFormOpen(true);
   };
 
   const closeFormModal = () => {
-    if (isSaving) return;
-
     setIsFormOpen(false);
     setCategoryToEdit(null);
-    setCategoryName("");
-    setCategoryType("job");
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const name = categoryName.trim();
-
-    if (!name) return;
-
-    if (categoryToEdit) {
-      updateCategory.mutate(
-        {
-          categoryId: categoryToEdit._id,
-          payload: { name },
-        },
-        {
-          onSuccess: closeFormModal,
-        },
-      );
-
-      return;
-    }
-
-    createCategory.mutate(
-      {
-        name,
-        type: categoryType,
-      },
-      {
-        onSuccess: closeFormModal,
-      },
-    );
   };
 
   const handleDelete = () => {
@@ -141,9 +98,7 @@ const CategoriesPage = () => {
   };
 
   const mutationError =
-    createCategory.error ||
-    updateCategory.error ||
-    deleteCategory.error;
+    formMutationError || deleteCategory.error;
 
   const renderCategorySection = (
     title: string,
@@ -154,6 +109,7 @@ const CategoriesPage = () => {
       <Group justify="space-between">
         <Group gap="xs">
           <Title order={4}>{title}</Title>
+
           <Badge variant="light" color="gray">
             {sectionCategories.length}
           </Badge>
@@ -163,12 +119,7 @@ const CategoriesPage = () => {
           size="xs"
           variant="light"
           leftSection={<IconPlus size={14} />}
-          onClick={() => {
-            setCategoryToEdit(null);
-            setCategoryName("");
-            setCategoryType(type);
-            setIsFormOpen(true);
-          }}
+          onClick={() => openCreateModalForType(type)}
         >
           Add category
         </Button>
@@ -244,6 +195,7 @@ const CategoriesPage = () => {
       <Group justify="space-between" align="center">
         <Stack gap={4}>
           <Title order={2}>Categories</Title>
+
           <Text size="sm" c="dimmed">
             Organize your jobs and gigs with custom categories.
           </Text>
@@ -264,8 +216,7 @@ const CategoriesPage = () => {
           color="red"
           withCloseButton
           onClose={() => {
-            createCategory.reset();
-            updateCategory.reset();
+            setFormMutationError(null);
             deleteCategory.reset();
           }}
         >
@@ -313,54 +264,14 @@ const CategoriesPage = () => {
         </Stack>
       )}
 
-      <Modal
+      <CategoryFormModal
+        key={`${categoryToEdit?._id ?? "new"}-${initialCategoryType}`}
         opened={isFormOpen}
+        categoryToEdit={categoryToEdit}
+        initialType={initialCategoryType}
         onClose={closeFormModal}
-        title={categoryToEdit ? "Rename category" : "Create category"}
-        centered
-      >
-        <form onSubmit={handleSubmit}>
-          <Stack gap="md">
-            <TextInput
-              label="Category name"
-              placeholder="e.g. Frontend Development"
-              value={categoryName}
-              onChange={(event) =>
-                setCategoryName(event.currentTarget.value)
-              }
-              required
-              autoFocus
-            />
-
-            <Select
-              label="Category type"
-              data={CATEGORY_TYPES}
-              value={categoryType}
-              onChange={(value) => {
-                if (value === "job" || value === "gig") {
-                  setCategoryType(value);
-                }
-              }}
-              disabled={Boolean(categoryToEdit)}
-              allowDeselect={false}
-            />
-
-            <Group justify="flex-end">
-              <Button
-                variant="default"
-                onClick={closeFormModal}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-
-              <Button type="submit" loading={isSaving}>
-                {categoryToEdit ? "Save changes" : "Create category"}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Modal>
+        onMutationError={setFormMutationError}
+      />
 
       <Modal
         opened={Boolean(categoryToDelete)}

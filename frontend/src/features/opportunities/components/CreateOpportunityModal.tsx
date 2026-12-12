@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Button,
@@ -81,14 +81,11 @@ const CreateOpportunityModal = ({
     setFollowUpAt("");
   };
 
-  const resetMutation = createOpportunity.reset;
-
-  useEffect(() => {
-    if (opened) {
-      resetForm();
-      resetMutation();
-    }
-  }, [opened, resetMutation]);
+  const handleClose = () => {
+    resetForm();
+    createOpportunity.reset();
+    onClose();
+  };
 
   const handleTypeChange = (value: string | null) => {
     if (value !== "job" && value !== "gig") return;
@@ -121,14 +118,14 @@ const CreateOpportunityModal = ({
     };
 
     createOpportunity.mutate(payload, {
-      onSuccess: onClose,
+      onSuccess: handleClose,
     });
   };
 
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title="Add opportunity"
       centered
       size="lg"
@@ -240,7 +237,7 @@ const CreateOpportunityModal = ({
           <Group justify="flex-end" mt="sm">
             <Button
               variant="default"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={createOpportunity.isPending}
             >
               Cancel

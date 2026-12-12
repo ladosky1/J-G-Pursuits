@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Button,
@@ -91,9 +91,7 @@ const EditOpportunityModal = ({
   const statusOptions =
     opportunity.type === "job" ? JOB_STATUSES : GIG_STATUSES;
 
-  useEffect(() => {
-    if (!opened) return;
-
+  const handleClose = () => {
     setTitle(opportunity.title);
     setOrganizationName(opportunity.organizationName ?? "");
     setCategoryId(opportunity.category?._id ?? null);
@@ -101,8 +99,10 @@ const EditOpportunityModal = ({
     setLink(opportunity.link ?? "");
     setNotes(opportunity.notes ?? "");
     setFollowUpAt(toDateTimeLocal(opportunity.followUpAt));
+
     updateOpportunity.reset();
-  }, [opened, opportunity, updateOpportunity.reset]);
+    onClose();
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -127,7 +127,7 @@ const EditOpportunityModal = ({
         },
       },
       {
-        onSuccess: onClose,
+        onSuccess: handleClose,
       },
     );
   };
@@ -135,7 +135,7 @@ const EditOpportunityModal = ({
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={handleClose}
       title="Edit opportunity"
       centered
       size="lg"
@@ -229,7 +229,7 @@ const EditOpportunityModal = ({
           <Group justify="flex-end" mt="sm">
             <Button
               variant="default"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={updateOpportunity.isPending}
             >
               Cancel
