@@ -1,4 +1,3 @@
-
 import {
   ActionIcon,
   AppShell,
@@ -27,11 +26,11 @@ import {
 } from "@tabler/icons-react";
 import {
   NavLink as RouterNavLink,
-  Outlet,
   useNavigate,
 } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/context/useAuth";
+import PageTransition from "../components/PageTransition";
 
 const desktopNavigation = [
   {
@@ -297,7 +296,7 @@ const AppLayout = () => {
       </AppShell.Footer>
 
       <AppShell.Main>
-        <Outlet />
+        <PageTransition />
       </AppShell.Main>
     </AppShell>
   );
