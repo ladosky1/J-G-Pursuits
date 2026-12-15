@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  Card,
-  Group,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
+
+import Card from "../../../app/components/ui/Card";
 
 interface MetricCardProps {
   title: string;
@@ -14,6 +10,15 @@ interface MetricCardProps {
   color?: string;
 }
 
+const accentColors: Record<string, string> = {
+  brand: "var(--app-brand)",
+  teal: "var(--app-job)",
+  orange: "var(--app-gig)",
+  blue: "var(--app-info)",
+  violet: "var(--app-brand)",
+  green: "var(--app-success)",
+};
+
 const MetricCard = ({
   title,
   value,
@@ -21,46 +26,39 @@ const MetricCard = ({
   description,
   color = "brand",
 }: MetricCardProps) => {
+  const accentColor =
+    accentColors[color] ?? "var(--app-brand)";
+
   return (
     <Card
-      withBorder
-      radius="lg"
       padding="lg"
-      style={{
-        backgroundColor: "var(--mantine-color-dark-7)",
-        borderColor: "var(--app-border)",
-      }}>
-      <Group justify="space-between" align="flex-start">
-        <div>
-          <Text size="sm" c="dimmed" fw={500}>
+      className="h-full">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-secondary-text">
             {title}
-          </Text>
+          </p>
 
-          <Text
-            size="xl"
-            fw={700}
-            mt="xs"
-            c="white"
-          >
+          <p className="mt-3 text-2xl font-extrabold tracking-tight text-primary-text">
             {value}
-          </Text>
+          </p>
 
           {description && (
-            <Text size="xs" c="dimmed" mt={6}>
+            <p className="mt-2 text-xs leading-relaxed text-muted-text">
               {description}
-            </Text>
+            </p>
           )}
         </div>
 
-        <ThemeIcon
-          size={44}
-          radius="md"
-          variant="light"
-          color={color}
-        >
+        <div
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+          style={{
+            color: accentColor,
+            backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
+          }}>
           {icon}
-        </ThemeIcon>
-      </Group>
+        </div>
+      </div>
     </Card>
   );
 };

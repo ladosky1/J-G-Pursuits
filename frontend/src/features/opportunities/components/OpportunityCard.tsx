@@ -1,32 +1,58 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import {
-  ActionIcon,
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Modal,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Alert, Modal } from "@mantine/core";
 import {
   IconAlertCircle,
   IconPencil,
   IconTrash,
 } from "@tabler/icons-react";
 
+import Card from "../../../app/components/ui/Card";
+import Badge from "../../../app/components/ui/Badge";
+import Button from "../../../app/components/ui/Button";
+
 import { useDeleteOpportunity } from "../hooks/useOpportunitiesMutation";
 import EditOpportunityModal from "./EditOpportunityModal";
 import { formatDate, formatStatus } from "../utils/opportunityFormatters";
 
-import type { Opportunity } from "../types/opportunityTypes";
+import type {
+  Opportunity,
+  OpportunityStatus,
+} from "../types/opportunityTypes";
 import OpportunityDetailsModal from "./OpportunityDetailsModal";
 
 interface OpportunityCardProps {
   opportunity: Opportunity;
 }
+
+const getStatusVariant = (
+  status: OpportunityStatus,
+): "neutral" | "success" | "warning" | "danger" | "info" => {
+  switch (status) {
+    case "accepted":
+    case "completed":
+      return "success";
+
+    case "rejected":
+    case "withdrawn":
+    case "declined":
+    case "cancelled":
+      return "danger";
+
+    case "interview":
+    case "offer":
+    case "negotiating":
+    case "in_progress":
+      return "warning";
+
+    case "applied":
+    case "contacted":
+      return "info";
+
+    default:
+      return "neutral";
+  }
+};
 
 const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -42,7 +68,6 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
   };
 
   const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Don't activate the card when an action control has focus.
     if (event.target !== event.currentTarget) return;
 
     if (event.key === "Enter" || event.key === " ") {
@@ -53,81 +78,93 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
 
   return (
     <>
-      <Card 
-        withBorder
-        radius="md"
+      <Card
         padding="lg"
         role="group"
         aria-label={`${opportunity.title} opportunity`}
         tabIndex={0}
         onClick={() => setIsDetailsModalOpen(true)}
         onKeyDown={handleCardKeyDown}
-        style={{ cursor: "pointer" }}>
-        <Stack gap="sm">
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={4} style={{ flex: 1 }}>
-              <Text fw={600}>{opportunity.title}</Text>
+        className="cursor-pointer transition-colors hover:border-brand/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <div className="flex flex-col gap-4">
+          {/* Opportunity heading and actions */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-sm font-bold text-primary-text">
+                {opportunity.title}
+              </h3>
 
-              <Text size="sm" c="dimmed">
+              <p className="mt-1 truncate text-sm text-secondary-text">
                 {opportunity.organizationName ||
                   "No organization specified"}
-              </Text>
-            </Stack>
+              </p>
+            </div>
 
-            <Group gap={4} wrap="nowrap">
-              <Badge variant="light">
-                {formatStatus(opportunity.status)}
-              </Badge>
-
-              <ActionIcon
-                variant="subtle"
-                color="gray"
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
                 aria-label={`Edit ${opportunity.title}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   setIsEditModalOpen(true);
                 }}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-surface-elevated hover:text-brand"
               >
                 <IconPencil size={17} />
-              </ActionIcon>
+              </button>
 
-              <ActionIcon
-                variant="subtle"
-                color="red"
+              <button
+                type="button"
                 aria-label={`Delete ${opportunity.title}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   deleteOpportunity.reset();
                   setIsDeleteModalOpen(true);
                 }}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-danger/10 hover:text-danger"
               >
                 <IconTrash size={17} />
-              </ActionIcon>
-            </Group>
-          </Group>
+              </button>
+            </div>
+          </div>
 
-          <Group gap="xs">
-            <Badge color={opportunity.type === "job" ? "blue" : "grape"}>
+          {/* Opportunity classification */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={opportunity.type === "job" ? "job" : "gig"}
+              size="sm"
+            >
               {opportunity.type === "job" ? "Job" : "Gig"}
             </Badge>
 
-            <Badge variant="outline" color="gray">
+            <Badge
+              variant={getStatusVariant(opportunity.status)}
+              size="sm"
+              dot
+            >
+              {formatStatus(opportunity.status)}
+            </Badge>
+
+            <Badge variant="neutral" size="sm">
               {opportunity.category?.name || "Uncategorized"}
             </Badge>
-          </Group>
+          </div>
 
-          <Group justify="space-between">
-            <Text size="xs" c="dimmed">
+          {/* Dates */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+            <p className="text-xs text-muted-text">
               Added {formatDate(opportunity.createdAt)}
-            </Text>
+            </p>
 
             {opportunity.followUpAt && (
-              <Text size="xs" c="dimmed">
+              <p className="text-xs font-medium text-secondary-text">
                 Follow-up: {formatDate(opportunity.followUpAt)}
-              </Text>
+              </p>
             )}
-          </Group>
+          </div>
 
+          {/* Delete error */}
           {deleteOpportunity.isError && (
             <Alert
               icon={<IconAlertCircle size={16} />}
@@ -139,21 +176,24 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
                 : "Something went wrong. Please try again."}
             </Alert>
           )}
-        </Stack>
+        </div>
       </Card>
 
+      {/* Edit modal — temporary Mantine implementation */}
       <EditOpportunityModal
         opportunity={opportunity}
         opened={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
       />
 
+      {/* Details modal — temporary Mantine implementation */}
       <OpportunityDetailsModal
         opportunityId={opportunity._id}
         opened={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
       />
 
+      {/* Delete confirmation — temporary Mantine implementation */}
       <Modal
         opened={isDeleteModalOpen}
         onClose={() => {
@@ -164,18 +204,18 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
         title="Delete opportunity"
         centered
       >
-        <Stack gap="md">
-          <Text size="sm">
+        <div className="flex flex-col gap-5">
+          <p className="text-sm leading-relaxed text-secondary-text">
             Are you sure you want to delete{" "}
-            <Text component="span" fw={600}>
+            <strong className="text-primary-text">
               {opportunity.title}
-            </Text>
+            </strong>
             ? This action cannot be undone.
-          </Text>
+          </p>
 
-          <Group justify="flex-end">
+          <div className="flex justify-end gap-2">
             <Button
-              variant="default"
+              variant="outline"
               onClick={() => setIsDeleteModalOpen(false)}
               disabled={deleteOpportunity.isPending}
             >
@@ -183,14 +223,14 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
             </Button>
 
             <Button
-              color="red"
+              variant="danger"
               onClick={handleDelete}
               loading={deleteOpportunity.isPending}
             >
               Delete opportunity
             </Button>
-          </Group>
-        </Stack>
+          </div>
+        </div>
       </Modal>
     </>
   );

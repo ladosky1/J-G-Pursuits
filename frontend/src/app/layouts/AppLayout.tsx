@@ -1,80 +1,63 @@
-import {
-  ActionIcon,
-  AppShell,
-  Avatar,
-  Box,
-  Button,
-  Divider,
-  Group,
-  Menu,
-  Stack,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import { notifications } from "@mantine/notifications";
 import { useMutation } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import { motion } from "motion/react";
 import {
   IconBriefcase,
   IconChartBar,
   IconFolders,
   IconHome,
   IconLogout,
-  IconMenu2,
-  IconPlus,
   IconSettings,
   IconBell,
 } from "@tabler/icons-react";
-import {
-  NavLink as RouterNavLink,
-  useNavigate,
-} from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../features/auth/context/useAuth";
 import PageTransition from "../components/PageTransition";
+import MobileNavigation from "../components/MobileNavigation";
 
-const desktopNavigation = [
+const navigation = [
   {
     label: "Overview",
     path: "/dashboard",
-    icon: <IconHome size={19} />,
+    icon: IconHome,
+    end: true,
   },
   {
     label: "Opportunities",
     path: "/opportunities",
-    icon: <IconBriefcase size={19} />,
+    icon: IconBriefcase,
   },
   {
     label: "Reminders",
     path: "/reminders",
-    icon: <IconBell size={19} />,
+    icon: IconBell,
   },
   {
     label: "Categories",
     path: "/categories",
-    icon: <IconFolders size={19} />,
+    icon: IconFolders,
   },
   {
     label: "Analytics",
     path: "/analytics",
-    icon: <IconChartBar size={19} />,
-  },
-  {
-    label: "Settings",
-    path: "/settings",
-    icon: <IconSettings size={19} />,
+    icon: IconChartBar,
   },
 ];
 
-const moreNavigation = [
-  { label: "Reminders", path: "/reminders", icon: <IconBell size={17} /> },
-  { label: "Categories", path: "/categories", icon: <IconFolders size={17} /> },
-  { label: "Analytics", path: "/analytics", icon: <IconChartBar size={17} /> },
-  { label: "Settings", path: "/settings", icon: <IconSettings size={17} /> },
-];
+const pageTitles: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/opportunities": "Opportunities",
+  "/reminders": "Reminders",
+  "/categories": "Categories",
+  "/analytics": "Analytics",
+  "/settings": "Settings",
+};
 
 const AppLayout = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -93,212 +76,185 @@ const AppLayout = () => {
     },
   });
 
-  const renderDesktopNavigation = () =>
-    desktopNavigation.map((item) => (
-      <RouterNavLink
-        key={item.path}
-        to={item.path}
-        end={item.path === "/dashboard"}
-        style={({ isActive }) => ({
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          padding: "12px",
-          borderRadius: "8px",
-          textDecoration: "none",
-          color: isActive ? "var(--mantine-color-brand-4)" : "inherit",
-          backgroundColor: isActive
-            ? "var(--mantine-color-dark-5)"
-            : "transparent",
-        })}
-      >
-        {item.icon}
-        <Text size="sm" fw={500}>
-          {item.label}
-        </Text>
-      </RouterNavLink>
-    ));
+  const openCreateOpportunity = () => {
+    navigate("/opportunities", {
+      state: { openCreateOpportunity: true },
+    });
+  };
 
-  const renderMobileLink = (
-    label: string,
-    path: string,
-    icon: React.ReactNode,
-    query?: string,
-  ) => (
-    <RouterNavLink
-      to={query ? `${path}?${query}` : path}
-      style={({ isActive }) => ({
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "3px",
-        minWidth: 54,
-        textDecoration: "none",
-        color: isActive
-          ? "var(--mantine-color-brand-4)"
-          : "var(--mantine-color-dimmed)",
-        fontSize: "10px",
-      })}
-    >
-      {icon}
-      <span>{label}</span>
-    </RouterNavLink>
-  );
+  const initials = user?.name?.trim().charAt(0).toUpperCase() || "U";
+
+  const currentPage =
+    pageTitles[location.pathname] ?? "Workspace";
 
   return (
-    <AppShell
-      header={{ height: 64 }}
-      navbar={{
-        width: 250,
-        breakpoint: "sm",
-        collapsed: { mobile: true },
-      }}
-      footer={{ height: 76 }}
-      padding="md"
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Group gap="xs">
-            <ThemeIcon color="brand" variant="light" size="lg">
-              <IconBriefcase size={20} />
-            </ThemeIcon>
+    <div className="min-h-dvh bg-background text-primary-text">
 
-            <Text fw={800} size="lg">
-              J&G P
-              <Text component="span" c="brand">
-                ursuits
-              </Text>
-            </Text>
-          </Group>
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-surface md:flex">
 
-          <Group gap="sm">
-            <Avatar color="brand" radius="xl" size="sm">
-              {user?.name?.charAt(0).toUpperCase() ?? "U"}
-            </Avatar>
+        {/* Brand */}
+        <button
+          type="button"
+          onClick={() => navigate("/dashboard")}
+          aria-label="Go to dashboard"
+          className="flex h-20 shrink-0 items-center gap-3 px-6 text-left"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <IconBriefcase size={23} stroke={2} />
+          </span>
 
-            <Box visibleFrom="sm">
-              <Text size="sm" fw={600}>
-                {user?.name ?? "User"}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {user?.email}
-              </Text>
-            </Box>
+          <span className="text-lg font-extrabold tracking-tight">
+            J&G P<span className="text-brand">ursuits</span>
+          </span>
+        </button>
 
-            <Button
-              variant="subtle"
-              color="red"
-              size="compact-sm"
-              leftSection={<IconLogout size={16} />}
-              loading={logoutMutation.isPending}
-              onClick={() => logoutMutation.mutate()}
-            >
-              <Box visibleFrom="sm">Logout</Box>
-            </Button>
-          </Group>
-        </Group>
-      </AppShell.Header>
+        {/* Navigation */}
+        <div className="flex-1 overflow-y-auto px-4 py-7">
+          <p className="mb-4 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-text">
+            Workspace
+          </p>
 
-      <AppShell.Navbar p="md" visibleFrom="sm">
-        <Stack gap="xs">
-          {renderDesktopNavigation()}
-        </Stack>
-
-        <Box mt="auto">
-          <Divider mb="md" />
-          <Text fw={800} size="lg">
-            J&G P
-            <Text component="span" c="brand">
-              ursuits
-            </Text>
-          </Text>
-          <Text size="xs" c="dimmed">
-            Opportunity tracking
-          </Text>
-        </Box>
-      </AppShell.Navbar>
-
-      <AppShell.Footer hiddenFrom="sm" px="xs" py="sm">
-        <Group justify="space-around" align="center" h="100%" gap={0}>
-          {renderMobileLink(
-            "Home",
-            "/dashboard",
-            <IconHome size={21} />,
-          )}
-
-          {renderMobileLink(
-            "Jobs",
-            "/opportunities",
-            <IconBriefcase size={21} />,
-            "type=job",
-          )}
-
-          <ActionIcon
-            size={48}
-            radius="xl"
-            color="brand"
-            variant="filled"
-            aria-label="Create opportunity"
-            onClick={() => navigate("/opportunities")}
+          <nav
+            aria-label="Main navigation"
+            className="flex flex-col gap-1.5"
           >
-            <IconPlus size={25} />
-          </ActionIcon>
-
-          {renderMobileLink(
-            "Gigs",
-            "/opportunities",
-            <IconBriefcase size={21} />,
-            "type=gig",
-          )}
-
-          <Menu position="top-end" shadow="md" withinPortal>
-            <Menu.Target>
-              <Button
-                variant="subtle"
-                color="gray"
-                px={8}
-                styles={{
-                  root: { height: "auto" },
-                  inner: { flexDirection: "column", gap: 3 },
-                  label: { fontSize: 10, fontWeight: 400 },
-                }}
+            {navigation.map(({ label, path, icon: Icon, end }) => (
+              <NavLink
+                key={path}
+                to={path}
+                end={end}
+                className={({ isActive }) =>
+                  `group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-3 text-sm font-semibold transition-colors duration-150 ${
+                    isActive
+                      ? "bg-brand/10 text-brand"
+                      : "text-secondary-text hover:bg-surface-elevated hover:text-primary-text"
+                  }`
+                }
               >
-                <IconMenu2 size={21} />
-                More
-              </Button>
-            </Menu.Target>
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="desktop-nav-active"
+                        className="absolute inset-y-2 left-0 w-0.75 rounded-r-full bg-brand"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 30,
+                        }}
+                      />
+                    )}
 
-            <Menu.Dropdown>
-              {moreNavigation.map((item) => (
-                <Menu.Item
-                  key={item.path}
-                  leftSection={item.icon}
-                  onClick={() => navigate(item.path)}
-                >
-                  {item.label}
-                </Menu.Item>
-              ))}
+                    <Icon size={20} stroke={1.8} />
+                    <span>{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
-              <Menu.Divider />
+        {/* Sidebar footer */}
+        <div className="shrink-0 border-t border-border p-4">
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `mb-3 flex items-center gap-3 rounded-xl px-3 py-3 transition-colors ${
+                isActive
+                  ? "bg-brand/10"
+                  : "hover:bg-surface-elevated"
+              }`
+            }
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-sm font-bold text-brand">
+              {initials}
+            </span>
 
-              <Menu.Item
-                color="red"
-                leftSection={<IconLogout size={17} />}
-                onClick={() => logoutMutation.mutate()}
-                disabled={logoutMutation.isPending}
-              >
-                Logout
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
-      </AppShell.Footer>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">
+                {user?.name ?? "User"}
+              </span>
+              <span className="block text-xs text-muted-text">
+                Account settings
+              </span>
+            </span>
 
-      <AppShell.Main>
-        <PageTransition />
-      </AppShell.Main>
-    </AppShell>
+            <IconSettings
+              size={17}
+              className="shrink-0 text-muted-text"
+            />
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={() => logoutMutation.mutate()}
+            disabled={logoutMutation.isPending}
+            className="motion-interactive flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-secondary-text transition-colors hover:bg-surface-elevated hover:text-danger disabled:opacity-50"
+          >
+            <IconLogout size={18} />
+            {logoutMutation.isPending ? "Logging out..." : "Logout"}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main workspace */}
+      <div className="min-h-dvh md:pl-64">
+
+        {/* Workspace topbar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-background border-b border-border px-4 sm:px-6 lg:px-8">
+
+          {/* Mobile brand / Desktop page title */}
+          <div className="flex min-w-0 items-center">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center gap-2 md:hidden"
+              aria-label="Go to dashboard"
+            >
+              <span className="text-lg font-extrabold tracking-tight">
+                J&G P<span className="text-brand">ursuits</span>
+              </span>
+            </button>
+
+            <h1 className="hidden text-lg font-bold md:block">
+              {currentPage}
+            </h1>
+          </div>
+
+          {/* Account actions */}
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm font-semibold sm:block">
+              {user?.name ?? "User"}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => navigate("/settings")}
+              aria-label="Account settings"
+              title="Account settings"
+              className="motion-interactive flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-sm font-bold text-brand hover:border-brand/40 hover:bg-surface-elevated"
+            >
+              {initials}
+            </button>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main className="min-h-[calc(100dvh-4rem)]">
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 pb-32 sm:px-6 lg:px-8 md:pb-8">
+            <PageTransition />
+          </div>
+        </main>
+      </div>
+
+      {/* Mobile navigation */}
+      <MobileNavigation
+        onCreateOpportunity={openCreateOpportunity}
+        onLogout={() => logoutMutation.mutate()}
+        isLoggingOut={logoutMutation.isPending}
+      />
+    </div>
   );
 };
 

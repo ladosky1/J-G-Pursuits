@@ -1,5 +1,5 @@
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useDebouncedValue } from "@mantine/hooks";
 
 import { useOpportunities } from "./useOpportunities";
 
@@ -57,7 +57,16 @@ const useOpportunityFilters = () => {
       : "all";
 
   const searchValue = searchParams.get("search") ?? "";
-  const [debouncedSearch] = useDebouncedValue(searchValue, 350);
+
+  const [debouncedSearch, setDebouncedSearch] = useState(searchValue);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(searchValue);
+    }, 350);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchValue]);
 
   const requestedStatus = searchParams.get("status");
 
