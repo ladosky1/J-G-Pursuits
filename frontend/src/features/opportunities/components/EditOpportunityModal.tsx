@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  TextInput,
-  Textarea,
-} from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
+  IconAlertCircle,
+  IconCalendar,
+  IconLink,
+  IconNotes,
+  IconPencil,
+} from "@tabler/icons-react";
+
+import Modal from "../../../app/components/ui/Modal";
+import Button from "../../../app/components/ui/Button";
+import Input from "../../../app/components/ui/Input";
+import Select from "../../../app/components/ui/Select";
 
 import { useCategories } from "../../categories/hooks/useCategories";
 import { useUpdateOpportunity } from "../hooks/useOpportunitiesMutation";
@@ -54,7 +55,8 @@ const toDateTimeLocal = (date: string | null): string => {
   if (Number.isNaN(parsedDate.getTime())) return "";
 
   const localDate = new Date(
-    parsedDate.getTime() - parsedDate.getTimezoneOffset() * 60_000,
+    parsedDate.getTime() -
+      parsedDate.getTimezoneOffset() * 60_000,
   );
 
   return localDate.toISOString().slice(0, 16);
@@ -72,26 +74,26 @@ const EditOpportunityModal = ({
   const [categoryId, setCategoryId] = useState<string | null>(
     opportunity.category?._id ?? null,
   );
-  const [status, setStatus] = useState(opportunity.status);
+  const [status, setStatus] = useState<
+    JobStatus | GigStatus
+  >(opportunity.status);
   const [link, setLink] = useState(opportunity.link ?? "");
   const [notes, setNotes] = useState(opportunity.notes ?? "");
   const [followUpAt, setFollowUpAt] = useState(
     toDateTimeLocal(opportunity.followUpAt),
   );
 
-  const { data: categoriesData, isLoading: isCategoriesLoading } =
-    useCategories();
+  const {
+    data: categoriesData,
+    isLoading: isCategoriesLoading,
+  } = useCategories();
 
   const updateOpportunity = useUpdateOpportunity();
 
-  const categories = (categoriesData?.categories ?? []).filter(
-    (category) => category.type === opportunity.type,
-  );
+  // Refresh form values whenever a different opportunity is opened.
+  useEffect(() => {
+    if (!opened) return;
 
-  const statusOptions =
-    opportunity.type === "job" ? JOB_STATUSES : GIG_STATUSES;
-
-  const handleClose = () => {
     setTitle(opportunity.title);
     setOrganizationName(opportunity.organizationName ?? "");
     setCategoryId(opportunity.category?._id ?? null);
@@ -101,10 +103,23 @@ const EditOpportunityModal = ({
     setFollowUpAt(toDateTimeLocal(opportunity.followUpAt));
 
     updateOpportunity.reset();
+  }, [opened, opportunity._id]);
+
+  const categories = (categoriesData?.categories ?? []).filter(
+    (category) => category.type === opportunity.type,
+  );
+
+  const statusOptions =
+    opportunity.type === "job" ? JOB_STATUSES : GIG_STATUSES;
+
+  const handleClose = () => {
+    if (updateOpportunity.isPending) return;
+
+    updateOpportunity.reset();
     onClose();
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const trimmedTitle = title.trim();
@@ -132,39 +147,98 @@ const EditOpportunityModal = ({
     );
   };
 
+  const footer = (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleClose}
+        disabled={updateOpportunity.isPending}
+        className="w-full sm:w-auto"
+      >
+        Cancel
+      </Button>
+
+      <Button
+        type="submit"
+        form="edit-opportunity-form"
+        loading={updateOpportunity.isPending}
+        disabled={!title.trim()}
+        leftIcon={<IconPencil size={16} />}
+        className="w-full sm:w-auto"
+      >
+        Save changes
+      </Button>
+    </div>
+  );
+
   return (
     <Modal
       opened={opened}
       onClose={handleClose}
       title="Edit opportunity"
-      centered
+      description="Update the details and keep your opportunity information current."
       size="lg"
+      footer={footer}
+      closeOnBackdrop={!updateOpportunity.isPending}
+      closeOnEscape={!updateOpportunity.isPending}
     >
-      <form onSubmit={handleSubmit}>
-        <Stack gap="md">
-          {updateOpportunity.isError && (
-            <Alert
-              icon={<IconAlertCircle size={18} />}
-              title="Unable to update opportunity"
-              color="red"
-            >
-              {updateOpportunity.error instanceof Error
-                ? updateOpportunity.error.message
-                : "Something went wrong. Please try again."}
-            </Alert>
-          )}
+      <form
+        id="edit-opportunity-form"
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-6"
+      >
+        {updateOpportunity.isError && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-sm text-danger"
+          >
+            <IconAlertCircle
+              size={19}
+              className="mt-0.5 shrink-0"
+            />
 
-          <TextInput
+            <div className="min-w-0">
+              <p className="font-semibold">
+                Unable to update opportunity
+              </p>
+
+              <p className="mt-1 wrap-break-word">
+                {updateOpportunity.error instanceof Error
+                  ? updateOpportunity.error.message
+                  : "Something went wrong. Please try again."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Basic information */}
+        <section className="flex flex-col gap-4">
+          <div className="border-b border-border/70 pb-2">
+            <h3 className="text-sm font-semibold text-primary-text">
+              Basic information
+            </h3>
+          </div>
+
+          <Input
             label="Title"
+            placeholder="Opportunity title"
             value={title}
-            onChange={(event) => setTitle(event.currentTarget.value)}
+            onChange={(event) =>
+              setTitle(event.currentTarget.value)
+            }
             required
             maxLength={150}
           />
 
-          <TextInput
+          <Input
             label={
               opportunity.type === "job" ? "Company" : "Client"
+            }
+            placeholder={
+              opportunity.type === "job"
+                ? "Company name"
+                : "Client or organization name"
             }
             value={organizationName}
             onChange={(event) =>
@@ -172,44 +246,65 @@ const EditOpportunityModal = ({
             }
           />
 
-          <Group grow align="flex-start">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select
               label="Category"
-              placeholder="Select a category"
-              data={categories.map((category) => ({
+              placeholder={
+                isCategoriesLoading
+                  ? "Loading categories..."
+                  : "Select a category"
+              }
+              value={categoryId}
+              onChange={setCategoryId}
+              options={categories.map((category) => ({
                 value: category._id,
                 label: category.name,
               }))}
-              value={categoryId}
-              onChange={setCategoryId}
-              clearable
-              searchable
               disabled={isCategoriesLoading}
             />
 
             <Select
               label="Status"
-              data={statusOptions}
               value={status}
               onChange={(value) => {
                 if (value) {
                   setStatus(value as JobStatus | GigStatus);
                 }
               }}
-              allowDeselect={false}
+              options={statusOptions.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
             />
-          </Group>
+          </div>
+        </section>
 
-          <TextInput
-            label="Link"
+        {/* Additional information */}
+        <section className="flex flex-col gap-4">
+          <div className="border-b border-border/70 pb-2">
+            <h3 className="text-sm font-semibold text-primary-text">
+              Additional information
+            </h3>
+
+            <p className="mt-1 text-xs text-muted-text">
+              Update links, follow-up dates and notes.
+            </p>
+          </div>
+
+          <Input
+            label="Opportunity link"
             placeholder="https://..."
+            leftIcon={<IconLink size={17} />}
             value={link}
-            onChange={(event) => setLink(event.currentTarget.value)}
+            onChange={(event) =>
+              setLink(event.currentTarget.value)
+            }
             type="url"
           />
 
-          <TextInput
+          <Input
             label="Follow-up date and time"
+            leftIcon={<IconCalendar size={17} />}
             type="datetime-local"
             value={followUpAt}
             onChange={(event) =>
@@ -217,32 +312,30 @@ const EditOpportunityModal = ({
             }
           />
 
-          <Textarea
-            label="Notes"
-            placeholder="Add useful details about this opportunity..."
-            value={notes}
-            onChange={(event) => setNotes(event.currentTarget.value)}
-            minRows={3}
-            autosize
-          />
-
-          <Group justify="flex-end" mt="sm">
-            <Button
-              variant="default"
-              onClick={handleClose}
-              disabled={updateOpportunity.isPending}
+          <div className="w-full min-w-0">
+            <label
+              htmlFor="edit-opportunity-notes"
+              className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary-text"
             >
-              Cancel
-            </Button>
+              <IconNotes
+                size={16}
+                className="text-muted-text"
+              />
+              Notes
+            </label>
 
-            <Button
-              type="submit"
-              loading={updateOpportunity.isPending}
-            >
-              Save changes
-            </Button>
-          </Group>
-        </Stack>
+            <textarea
+              id="edit-opportunity-notes"
+              placeholder="Add useful details about this opportunity..."
+              value={notes}
+              onChange={(event) =>
+                setNotes(event.currentTarget.value)
+              }
+              rows={4}
+              className="w-full resize-y rounded-xl border border-border bg-background px-3.5 py-3 text-sm text-primary-text outline-none transition-colors placeholder:text-muted-text focus:border-brand focus-visible:outline-none"
+            />
+          </div>
+        </section>
       </form>
     </Modal>
   );

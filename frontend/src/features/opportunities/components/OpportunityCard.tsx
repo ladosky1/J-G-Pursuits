@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Alert, Modal } from "@mantine/core";
 import {
   IconAlertCircle,
   IconPencil,
@@ -10,16 +9,17 @@ import {
 import Card from "../../../app/components/ui/Card";
 import Badge from "../../../app/components/ui/Badge";
 import Button from "../../../app/components/ui/Button";
+import Modal from "../../../app/components/ui/Modal";
 
 import { useDeleteOpportunity } from "../hooks/useOpportunitiesMutation";
 import EditOpportunityModal from "./EditOpportunityModal";
+import OpportunityDetailsModal from "./OpportunityDetailsModal";
 import { formatDate, formatStatus } from "../utils/opportunityFormatters";
 
 import type {
   Opportunity,
   OpportunityStatus,
 } from "../types/opportunityTypes";
-import OpportunityDetailsModal from "./OpportunityDetailsModal";
 
 interface OpportunityCardProps {
   opportunity: Opportunity;
@@ -63,8 +63,18 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
 
   const handleDelete = () => {
     deleteOpportunity.mutate(opportunity._id, {
-      onSuccess: () => setIsDeleteModalOpen(false),
+      onSuccess: () => {
+        setIsDeleteModalOpen(false);
+        deleteOpportunity.reset();
+      },
     });
+  };
+
+  const handleCloseDeleteModal = () => {
+    if (deleteOpportunity.isPending) return;
+
+    setIsDeleteModalOpen(false);
+    deleteOpportunity.reset();
   };
 
   const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -76,6 +86,29 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
     }
   };
 
+  const deleteFooter = (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <Button
+        variant="outline"
+        onClick={handleCloseDeleteModal}
+        disabled={deleteOpportunity.isPending}
+        className="w-full sm:w-auto"
+      >
+        Cancel
+      </Button>
+
+      <Button
+        variant="danger"
+        onClick={handleDelete}
+        loading={deleteOpportunity.isPending}
+        leftIcon={<IconTrash size={16} />}
+        className="w-full sm:w-auto"
+      >
+        Delete opportunity
+      </Button>
+    </div>
+  );
+
   return (
     <>
       <Card
@@ -85,7 +118,7 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
         tabIndex={0}
         onClick={() => setIsDetailsModalOpen(true)}
         onKeyDown={handleCardKeyDown}
-        className="cursor-pointer transition-colors hover:border-brand/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <div className="flex flex-col gap-4">
           {/* Opportunity heading and actions */}
@@ -109,7 +142,7 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
                   event.stopPropagation();
                   setIsEditModalOpen(true);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-surface-elevated hover:text-brand"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-surface-elevated hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <IconPencil size={17} />
               </button>
@@ -122,7 +155,7 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
                   deleteOpportunity.reset();
                   setIsDeleteModalOpen(true);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-danger/10 hover:text-danger"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-secondary-text transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
               >
                 <IconTrash size={17} />
               </button>
@@ -163,74 +196,59 @@ const OpportunityCard = ({ opportunity }: OpportunityCardProps) => {
               </p>
             )}
           </div>
-
-          {/* Delete error */}
-          {deleteOpportunity.isError && (
-            <Alert
-              icon={<IconAlertCircle size={16} />}
-              color="red"
-              title="Unable to delete opportunity"
-            >
-              {deleteOpportunity.error instanceof Error
-                ? deleteOpportunity.error.message
-                : "Something went wrong. Please try again."}
-            </Alert>
-          )}
         </div>
       </Card>
 
-      {/* Edit modal — temporary Mantine implementation */}
       <EditOpportunityModal
         opportunity={opportunity}
         opened={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
       />
 
-      {/* Details modal — temporary Mantine implementation */}
       <OpportunityDetailsModal
         opportunityId={opportunity._id}
         opened={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
       />
 
-      {/* Delete confirmation — temporary Mantine implementation */}
       <Modal
         opened={isDeleteModalOpen}
-        onClose={() => {
-          if (!deleteOpportunity.isPending) {
-            setIsDeleteModalOpen(false);
-          }
-        }}
-        title="Delete opportunity"
-        centered
+        onClose={handleCloseDeleteModal}
+        title="Delete opportunity?"
+        description="This action cannot be undone."
+        size="sm"
+        fitContent
+        footer={deleteFooter}
+        closeOnBackdrop={!deleteOpportunity.isPending}
+        closeOnEscape={!deleteOpportunity.isPending}
       >
-        <div className="flex flex-col gap-5">
-          <p className="text-sm leading-relaxed text-secondary-text">
+        <div className="flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
+            <IconAlertCircle size={22} />
+          </div>
+
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-secondary-text">
             Are you sure you want to delete{" "}
-            <strong className="text-primary-text">
+            <strong className="wrap-break-word text-primary-text">
               {opportunity.title}
             </strong>
-            ? This action cannot be undone.
+            ? All associated opportunity information will no longer be
+            available.
           </p>
-
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setIsDeleteModalOpen(false)}
-              disabled={deleteOpportunity.isPending}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="danger"
-              onClick={handleDelete}
-              loading={deleteOpportunity.isPending}
-            >
-              Delete opportunity
-            </Button>
-          </div>
         </div>
+
+        {deleteOpportunity.isError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+          >
+            {deleteOpportunity.error instanceof Error
+              ? deleteOpportunity.error.message
+              : "Unable to delete this opportunity. Please try again."}
+          </div>
+        )}
+      </div>
       </Modal>
     </>
   );

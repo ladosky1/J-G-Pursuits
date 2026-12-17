@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useId,
@@ -20,6 +21,7 @@ interface ModalProps {
   footer?: ReactNode;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
+  fitContent?: boolean;
 }
 
 const sizeStyles: Record<ModalSize, string> = {
@@ -38,6 +40,7 @@ const Modal = ({
   footer,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  fitContent = false,
 }: ModalProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -82,18 +85,18 @@ const Modal = ({
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       className={[
-        // Critical: a closed dialog must not render as a normal flex element.
         "[&:not([open])]:hidden",
         "fixed inset-0 m-auto",
-        "flex h-[calc(100dvh-2rem)] max-h-190",
+        fitContent
+          ? "h-fit min-h-0 max-h-[calc(100dvh-2rem)]"
+          : "h-[calc(100dvh-2rem)] max-h-190",
         "w-[calc(100%-1rem)] flex-col",
-        "overflow-hidden rounded-2xl border border-border",
+        "flex overflow-hidden rounded-2xl border border-border",
         "bg-surface p-0 text-primary-text shadow-2xl",
         "backdrop:bg-black/70 backdrop:backdrop-blur-[2px]",
         sizeStyles[size],
       ].join(" ")}
     >
-      {/* Fixed header */}
       <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
         <div className="min-w-0">
           <h2
@@ -123,12 +126,17 @@ const Modal = ({
         </button>
       </header>
 
-      {/* Independently scrollable form/content area */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+      <div
+        className={[
+          "overflow-y-auto overscroll-contain p-4 sm:p-6",
+          fitContent
+            ? "max-h-[calc(100dvh-10rem)] flex-none"
+            : "min-h-0 flex-1",
+        ].join(" ")}
+      >
         {children}
       </div>
 
-      {/* Fixed footer */}
       {footer && (
         <footer className="shrink-0 border-t border-border bg-surface px-4 py-3 sm:px-6 sm:py-4">
           {footer}

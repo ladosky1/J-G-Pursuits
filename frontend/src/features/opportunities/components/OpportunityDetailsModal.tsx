@@ -1,16 +1,18 @@
 import {
-  Alert,
-  Anchor,
-  Badge,
-  Divider,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
+  IconAlertCircle,
+  IconBriefcase,
+  IconCalendar,
+  IconClock,
+  IconExternalLink,
+  IconLink,
+  IconNotes,
+  IconRefresh,
+} from "@tabler/icons-react";
+
+import Modal from "../../../app/components/ui/Modal";
+import Button from "../../../app/components/ui/Button";
+import Badge from "../../../app/components/ui/Badge";
+import Card from "../../../app/components/ui/Card";
 
 import { useOpportunity } from "../hooks/useOpportunities";
 import {
@@ -18,11 +20,60 @@ import {
   formatStatus,
 } from "../utils/opportunityFormatters";
 
+import type { OpportunityStatus } from "../types/opportunityTypes";
+
 interface OpportunityDetailsModalProps {
   opportunityId: string | null;
   opened: boolean;
   onClose: () => void;
 }
+
+const getStatusVariant = (
+  status: OpportunityStatus,
+): "neutral" | "success" | "warning" | "danger" | "info" => {
+  switch (status) {
+    case "accepted":
+    case "completed":
+      return "success";
+
+    case "rejected":
+    case "withdrawn":
+    case "declined":
+    case "cancelled":
+      return "danger";
+
+    case "interview":
+    case "offer":
+    case "negotiating":
+    case "in_progress":
+      return "warning";
+
+    case "applied":
+    case "contacted":
+      return "info";
+
+    default:
+      return "neutral";
+  }
+};
+
+const DetailRow = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) => (
+  <div className="flex items-start justify-between gap-4 py-2.5">
+    <span className="shrink-0 text-sm text-muted-text">
+      {label}
+    </span>
+
+    <span className="min-w-0 text-right text-sm font-medium text-primary-text">
+      {value}
+    </span>
+  </div>
+);
 
 const OpportunityDetailsModal = ({
   opportunityId,
@@ -34,6 +85,8 @@ const OpportunityDetailsModal = ({
     isPending,
     isError,
     error,
+    refetch,
+    isFetching,
   } = useOpportunity(opportunityId ?? "");
 
   const statusHistory = [...(opportunity?.statusHistory ?? [])].sort(
@@ -42,169 +95,262 @@ const OpportunityDetailsModal = ({
       new Date(a.changedAt).getTime(),
   );
 
+  const footer = (
+    <div className="flex justify-end">
+      <Button
+        variant="outline"
+        onClick={onClose}
+        className="w-full sm:w-auto"
+      >
+        Close
+      </Button>
+    </div>
+  );
+
   return (
     <Modal
       opened={opened}
       onClose={onClose}
       title="Opportunity details"
-      centered
+      description="Review the information and progress for this opportunity."
       size="lg"
-      scrollAreaComponent={undefined}
+      footer={footer}
     >
       {isPending ? (
-        <Stack align="center" py="xl">
-          <Loader color="brand" />
-          <Text size="sm" c="dimmed">
+        <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+          <span
+            aria-hidden="true"
+            className="h-8 w-8 animate-spin rounded-full border-2 border-brand/30 border-t-brand"
+          />
+
+          <p className="text-sm text-secondary-text">
             Loading opportunity details...
-          </Text>
-        </Stack>
+          </p>
+        </div>
       ) : isError ? (
-        <Alert
-          icon={<IconAlertCircle size={18} />}
-          color="red"
-          title="Unable to load opportunity"
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-4 rounded-xl border border-danger/30 bg-danger/10 px-5 py-8 text-center"
         >
-          {error instanceof Error
-            ? error.message
-            : "Something went wrong. Please try again."}
-        </Alert>
+          <IconAlertCircle
+            size={28}
+            className="text-danger"
+          />
+
+          <div>
+            <h3 className="text-sm font-semibold text-primary-text">
+              Unable to load opportunity
+            </h3>
+
+            <p className="mt-1 text-sm text-secondary-text">
+              {error instanceof Error
+                ? error.message
+                : "Something went wrong. Please try again."}
+            </p>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            loading={isFetching}
+            leftIcon={<IconRefresh size={15} />}
+          >
+            Try again
+          </Button>
+        </div>
       ) : !opportunity ? (
-        <Text size="sm" c="dimmed">
-          Opportunity not found.
-        </Text>
+        <div className="rounded-xl border border-border bg-background px-5 py-8 text-center">
+          <p className="text-sm text-secondary-text">
+            This opportunity could not be found.
+          </p>
+        </div>
       ) : (
-        <Stack gap="lg">
-          <Stack gap={4}>
-            <Group gap="xs">
-              <Badge
-                color={opportunity.type === "job" ? "blue" : "grape"}
-              >
-                {opportunity.type === "job" ? "Job" : "Gig"}
-              </Badge>
+        <div className="flex flex-col gap-5">
+          {/* Opportunity heading */}
+          <Card padding="md">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-brand">
+                <IconBriefcase size={21} />
+              </div>
 
-              <Badge variant="light" color="gray">
-                {formatStatus(opportunity.status)}
-              </Badge>
-            </Group>
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={opportunity.type === "job" ? "job" : "gig"}
+                    size="sm"
+                  >
+                    {opportunity.type === "job" ? "Job" : "Gig"}
+                  </Badge>
 
-            <Title order={3}>{opportunity.title}</Title>
+                  <Badge
+                    variant={getStatusVariant(opportunity.status)}
+                    size="sm"
+                    dot
+                  >
+                    {formatStatus(opportunity.status)}
+                  </Badge>
+                </div>
 
-            <Text size="sm" c="dimmed">
-              {opportunity.organizationName || "No organization specified"}
-            </Text>
-          </Stack>
+                <h3 className="wrap-break-word text-lg font-bold text-primary-text">
+                  {opportunity.title}
+                </h3>
 
-          <Divider />
+                <p className="mt-1 wrap-break-word text-sm text-secondary-text">
+                  {opportunity.organizationName ||
+                    "No organization specified"}
+                </p>
+              </div>
+            </div>
+          </Card>
 
-          <Stack gap="sm">
-            <Text fw={600} size="sm">
+          {/* Overview */}
+          <section>
+            <h3 className="mb-2 text-sm font-semibold text-primary-text">
               Overview
-            </Text>
+            </h3>
 
-            <Group justify="space-between">
-              <Text size="sm" c="dimmed">Category</Text>
-              <Text size="sm">
-                {opportunity.category?.name || "Uncategorized"}
-              </Text>
-            </Group>
+            <Card padding="sm">
+              <div className="divide-y divide-border/70">
+                <DetailRow
+                  label="Category"
+                  value={opportunity.category?.name || "Uncategorized"}
+                />
 
-            <Group justify="space-between">
-              <Text size="sm" c="dimmed">Created</Text>
-              <Text size="sm">
-                {formatDate(opportunity.createdAt)}
-              </Text>
-            </Group>
+                <DetailRow
+                  label="Created"
+                  value={formatDate(opportunity.createdAt)}
+                />
 
-            <Group justify="space-between">
-              <Text size="sm" c="dimmed">Last status change</Text>
-              <Text size="sm">
-                {formatDate(opportunity.statusChangedAt)}
-              </Text>
-            </Group>
+                <DetailRow
+                  label="Last status change"
+                  value={formatDate(opportunity.statusChangedAt)}
+                />
 
-            {opportunity.appliedAt && (
-              <Group justify="space-between">
-                <Text size="sm" c="dimmed">Applied</Text>
-                <Text size="sm">
-                  {formatDate(opportunity.appliedAt)}
-                </Text>
-              </Group>
-            )}
+                {opportunity.appliedAt && (
+                  <DetailRow
+                    label="Applied"
+                    value={formatDate(opportunity.appliedAt)}
+                  />
+                )}
 
-            {opportunity.followUpAt && (
-              <Group justify="space-between">
-                <Text size="sm" c="dimmed">Follow-up</Text>
-                <Text size="sm">
-                  {formatDate(opportunity.followUpAt)}
-                </Text>
-              </Group>
-            )}
+                {opportunity.followUpAt && (
+                  <DetailRow
+                    label="Follow-up"
+                    value={formatDate(opportunity.followUpAt)}
+                  />
+                )}
+              </div>
+            </Card>
+          </section>
 
-            {opportunity.link && (
-              <Group justify="space-between">
-                <Text size="sm" c="dimmed">Link</Text>
-                <Anchor
+          {/* Opportunity link */}
+          {opportunity.link && (
+            <section>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary-text">
+                <IconLink size={16} className="text-muted-text" />
+                Opportunity link
+              </h3>
+
+              <Card padding="md">
+                <a
                   href={opportunity.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  size="sm"
+                  className="flex min-w-0 items-center justify-between gap-3 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
                 >
-                  Open opportunity
-                </Anchor>
-              </Group>
-            )}
-          </Stack>
+                  <span className="min-w-0 break-all">
+                    {opportunity.link}
+                  </span>
 
-          {opportunity.notes && (
-            <>
-              <Divider />
-
-              <Stack gap="xs">
-                <Text fw={600} size="sm">Notes</Text>
-                <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
-                  {opportunity.notes}
-                </Text>
-              </Stack>
-            </>
+                  <IconExternalLink
+                    size={17}
+                    className="shrink-0"
+                  />
+                </a>
+              </Card>
+            </section>
           )}
 
-          <Divider />
+          {/* Notes */}
+          {opportunity.notes && (
+            <section>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary-text">
+                <IconNotes size={16} className="text-muted-text" />
+                Notes
+              </h3>
 
-          <Stack gap="sm">
-            <Text fw={600} size="sm">Status history</Text>
+              <Card padding="md">
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-secondary-text">
+                  {opportunity.notes}
+                </p>
+              </Card>
+            </section>
+          )}
+
+          {/* Status history */}
+          <section>
+            <div className="mb-3 flex items-center gap-2">
+              <IconClock
+                size={17}
+                className="text-muted-text"
+              />
+
+              <h3 className="text-sm font-semibold text-primary-text">
+                Status history
+              </h3>
+            </div>
 
             {statusHistory.length === 0 ? (
-              <Text size="sm" c="dimmed">
-                No status history available.
-              </Text>
+              <Card padding="md">
+                <p className="text-sm text-muted-text">
+                  No status history available.
+                </p>
+              </Card>
             ) : (
-              statusHistory.map((entry, index) => (
-                <Group
-                  key={`${entry.changedAt}-${index}`}
-                  justify="space-between"
-                  align="flex-start"
-                  wrap="nowrap"
-                >
-                  <Stack gap={2}>
-                    <Text size="sm" fw={500}>
-                      {entry.fromStatus
-                        ? `${formatStatus(entry.fromStatus)} → ${formatStatus(entry.toStatus)}`
-                        : `Created as ${formatStatus(entry.toStatus)}`}
-                    </Text>
+              <Card padding="md">
+                <div className="relative flex flex-col gap-4">
+                  {statusHistory.map((entry, index) => (
+                    <div
+                      key={`${entry.changedAt}-${index}`}
+                      className="relative flex gap-3"
+                    >
+                      <div className="relative flex shrink-0 flex-col items-center">
+                        <span className="mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand bg-surface" />
 
-                    <Text size="xs" c="dimmed">
-                      {formatDate(entry.changedAt)}
-                    </Text>
-                  </Stack>
+                        {index !== statusHistory.length - 1 && (
+                          <span className="absolute top-4 h-full w-px bg-border" />
+                        )}
+                      </div>
 
-                  <Badge variant="light" color="gray">
-                    {formatStatus(entry.toStatus)}
-                  </Badge>
-                </Group>
-              ))
+                      <div className="min-w-0 flex-1 pb-1">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-primary-text">
+                            {entry.fromStatus
+                              ? `${formatStatus(entry.fromStatus)} → ${formatStatus(entry.toStatus)}`
+                              : `Created as ${formatStatus(entry.toStatus)}`}
+                          </p>
+
+                          <Badge
+                            variant={getStatusVariant(entry.toStatus)}
+                            size="sm"
+                          >
+                            {formatStatus(entry.toStatus)}
+                          </Badge>
+                        </div>
+
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-text">
+                          <IconCalendar size={13} />
+                          {formatDate(entry.changedAt)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
             )}
-          </Stack>
-        </Stack>
+          </section>
+        </div>
       )}
     </Modal>
   );
