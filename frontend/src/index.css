@@ -117,10 +117,18 @@ select {
    ACCESSIBILITY
 ========================================= */
 
-:focus-visible {
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+/* Keep the global keyboard indicator for interactive elements.
+   Form controls use their own component-level focus styling. */
+:focus-visible:not(input):not(textarea):not(select) {
   outline: 2px solid var(--app-brand);
   outline-offset: 3px;
 }
+
 
 /* =========================================
    REUSABLE CSS MOTION

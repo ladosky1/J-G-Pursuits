@@ -1,5 +1,5 @@
-import { useState } from "react";
-
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   IconAdjustmentsHorizontal,
   IconAlertCircle,
@@ -30,6 +30,33 @@ import useExportOpportunities from "../hooks/useExportOpportunities";
 const OpportunitiesPage = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const shouldOpenCreateOpportunity = (
+    location.state as { openCreateOpportunity?: boolean } | null
+  )?.openCreateOpportunity;
+
+  useEffect(() => {
+    if (!shouldOpenCreateOpportunity) return;
+
+    setIsCreateModalOpen(true);
+
+    navigate(
+      `${location.pathname}${location.search}${location.hash}`,
+      {
+        replace: true,
+        state: null,
+      },
+    );
+  }, [
+    shouldOpenCreateOpportunity,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+  ]);
 
   const {
     activeTab,
