@@ -1,6 +1,6 @@
-import { Card, Group, Progress, Stack, Text, Title } from "@mantine/core";
 import { IconBriefcase, IconRocket } from "@tabler/icons-react";
 
+import Card from "../../../app/components/ui/Card";
 import { formatMetricValue } from "../utils/dashboardFormatters";
 import type { DashboardOverview } from "../types/dashboardTypes";
 
@@ -17,66 +17,68 @@ const DashboardPipeline = ({ overview }: DashboardPipelineProps) => {
   const gigsPercentage =
     activeTotal > 0 ? (overview.activeGigs / activeTotal) * 100 : 0;
 
+  const pipelines = [
+    {
+      label: "Active Jobs",
+      count: overview.activeJobs,
+      percentage: jobsPercentage,
+      icon: IconBriefcase,
+      colorClass: "bg-job",
+    },
+    {
+      label: "Active Gigs",
+      count: overview.activeGigs,
+      percentage: gigsPercentage,
+      icon: IconRocket,
+      colorClass: "bg-gig",
+    },
+  ];
+
   return (
-    <Card
-      withBorder
-      radius="lg"
-      padding="lg"
-      style={{
-        backgroundColor: "var(--mantine-color-dark-7)",
-        borderColor: "var(--app-border)",
-      }}
-    >
-      <Stack gap="lg">
-        <Group gap="sm">
-          <IconRocket size={21} />
-          <Title order={4}>Pipeline</Title>
-        </Group>
+    <Card padding="md" className="flex h-full min-w-0 flex-col justify-between">
+      <div className="flex items-center gap-2">
+        <IconRocket size={20} className="text-brand" />
+        <h4 className="text-sm font-bold text-primary-text">Pipeline</h4>
+      </div>
 
-        <Stack gap="xs">
-          <Group justify="space-between">
-            <Group gap="xs">
-              <IconBriefcase size={17} />
-              <Text size="sm" fw={500}>Active Jobs</Text>
-            </Group>
+      <div className="mt-4 flex flex-col gap-4">
+        {pipelines.map((pipeline) => {
+          const Icon = pipeline.icon;
 
-            <Text size="sm" fw={700}>
-              {formatMetricValue(overview.activeJobs)}
-            </Text>
-          </Group>
+          return (
+            <div key={pipeline.label} className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2 text-secondary-text">
+                  <Icon size={16} className="shrink-0" />
+                  <span className="text-sm">{pipeline.label}</span>
+                </div>
 
-          <Progress
-            value={jobsPercentage}
-            color="teal"
-            size="md"
-            radius="xl"
-          />
-        </Stack>
+                <span className="text-sm font-bold tabular-nums text-primary-text">
+                  {formatMetricValue(pipeline.count)}
+                </span>
+              </div>
 
-        <Stack gap="xs">
-          <Group justify="space-between">
-            <Group gap="xs">
-              <IconRocket size={17} />
-              <Text size="sm" fw={500}>Active Gigs</Text>
-            </Group>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-surface-elevated"
+                role="progressbar"
+                aria-label={pipeline.label}
+                aria-valuenow={pipeline.count}
+                aria-valuemin={0}
+                aria-valuemax={activeTotal}
+              >
+                <div
+                  className={`h-full rounded-full transition-[width] duration-500 ${pipeline.colorClass}`}
+                  style={{ width: `${pipeline.percentage}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
-            <Text size="sm" fw={700}>
-              {formatMetricValue(overview.activeGigs)}
-            </Text>
-          </Group>
-
-          <Progress
-            value={gigsPercentage}
-            color="orange"
-            size="md"
-            radius="xl"
-          />
-        </Stack>
-
-        <Text size="xs" c="dimmed">
-          {formatMetricValue(activeTotal)} active opportunities in total
-        </Text>
-      </Stack>
+      <p className="mt-4 text-xs text-muted-text">
+        {formatMetricValue(activeTotal)} active opportunities in total
+      </p>
     </Card>
   );
 };

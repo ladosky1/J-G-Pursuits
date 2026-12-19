@@ -1,12 +1,11 @@
-import { SimpleGrid } from "@mantine/core";
 import {
+  IconAlertTriangle,
   IconBell,
   IconCalendarClock,
   IconClock,
-  IconAlertTriangle,
 } from "@tabler/icons-react";
 
-import MetricCard from "./MetricCard";
+import Card from "../../../app/components/ui/Card";
 import { formatMetricValue } from "../utils/dashboardFormatters";
 import type { DashboardReminders as DashboardRemindersType } from "../types/dashboardTypes";
 
@@ -14,51 +13,83 @@ interface DashboardRemindersProps {
   reminders: DashboardRemindersType;
 }
 
-const DashboardReminders = ({ reminders }: DashboardRemindersProps) => {
-  const reminderMetrics = [
-    {
-      title: "Upcoming",
-      value: reminders.upcoming,
-      description: "Scheduled for later",
-      icon: <IconCalendarClock size={22} />,
-      color: "blue",
-    },
-    {
-      title: "Due",
-      value: reminders.due,
-      description: "Ready for attention",
-      icon: <IconClock size={22} />,
-      color: "orange",
-    },
-    {
-      title: "Overdue",
-      value: reminders.overdue,
-      description: "Past their scheduled time",
-      icon: <IconAlertTriangle size={22} />,
-      color: "red",
-    },
-    {
-      title: "Sent",
-      value: reminders.sent,
-      description: "Reminders already sent",
-      icon: <IconBell size={22} />,
-      color: "green",
-    },
-  ];
+const reminderMetrics = [
+  {
+    key: "upcoming",
+    title: "Upcoming",
+    description: "Scheduled for later",
+    icon: IconCalendarClock,
+    color: "var(--app-info)",
+  },
+  {
+    key: "due",
+    title: "Due",
+    description: "Ready for attention",
+    icon: IconClock,
+    color: "var(--app-gig)",
+  },
+  {
+    key: "overdue",
+    title: "Overdue",
+    description: "Past their scheduled time",
+    icon: IconAlertTriangle,
+    color: "var(--app-gig)",
+  },
+  {
+    key: "sent",
+    title: "Sent",
+    description: "Reminders already sent",
+    icon: IconBell,
+    color: "var(--app-success)",
+  },
+] as const;
 
+const DashboardReminders = ({ reminders }: DashboardRemindersProps) => {
   return (
-    <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="md">
-      {reminderMetrics.map((metric) => (
-        <MetricCard
-          key={metric.title}
-          title={metric.title}
-          value={formatMetricValue(metric.value)}
-          description={metric.description}
-          icon={metric.icon}
-          color={metric.color}
-        />
-      ))}
-    </SimpleGrid>
+    <Card
+      padding="md"
+      className="flex h-full min-w-0 flex-col"
+    >
+      {reminderMetrics.map((metric, index) => {
+        const Icon = metric.icon;
+
+        return (
+          <div
+            key={metric.key}
+            className={[
+              "flex min-h-0 flex-1 items-center gap-3 py-3",
+              index !== reminderMetrics.length - 1
+                ? "border-b border-border/70"
+                : "",
+            ].join(" ")}
+          >
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                color: metric.color,
+                backgroundColor: `color-mix(in srgb, ${metric.color} 14%, transparent)`,
+              }}
+            >
+              <Icon size={19} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-primary-text">
+                {metric.title}
+              </p>
+
+              <p className="mt-0.5 text-xs text-muted-text">
+                {metric.description}
+              </p>
+            </div>
+
+            <span className="min-w-8 rounded-lg bg-surface-elevated px-2.5 py-1 text-center text-sm font-bold tabular-nums text-primary-text">
+              {formatMetricValue(reminders[metric.key])}
+            </span>
+          </div>
+        );
+      })}
+    </Card>
   );
 };
 

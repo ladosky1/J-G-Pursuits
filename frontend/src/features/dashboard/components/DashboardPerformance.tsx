@@ -1,4 +1,3 @@
-import { SimpleGrid } from "@mantine/core";
 import {
   IconChartLine,
   IconCircleCheck,
@@ -21,12 +20,12 @@ const DashboardPerformance = ({
   const { applicationSuccess, gigCompletion } = performance;
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+    <div className="grid h-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
       <MetricCard
         title="Application Success Rate"
         value={formatPercentage(applicationSuccess.rate)}
         description={`${formatMetricValue(applicationSuccess.accepted)} accepted out of ${formatMetricValue(applicationSuccess.decided)} decided applications`}
-        icon={<IconChartLine size={22} />}
+        icon={<IconChartLine size={21} />}
         color="teal"
       />
 
@@ -34,10 +33,10 @@ const DashboardPerformance = ({
         title="Gig Completion Rate"
         value={formatPercentage(gigCompletion.rate)}
         description={`${formatMetricValue(gigCompletion.completed)} completed out of ${formatMetricValue(gigCompletion.finalized)} finalized gigs`}
-        icon={<IconCircleCheck size={22} />}
+        icon={<IconCircleCheck size={21} />}
         color="green"
       />
-    </SimpleGrid>
+    </div>
   );
 };
 

@@ -1,33 +1,27 @@
 import { useState } from "react";
-import {
-  Alert,
-  Badge,
-  Card,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Link } from "react-router-dom";
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { IconArrowRight, IconChartBar } from "@tabler/icons-react";
+
+import Card from "../../../app/components/ui/Card";
+import Badge from "../../../app/components/ui/Badge";
 
 import { useOpportunities } from "../../opportunities/hooks/useOpportunities";
-import { formatMonthLabel, formatStatusLabel } from "../utils/dashboardFormatters";
+import {
+  formatMonthLabel,
+  formatStatusLabel,
+} from "../utils/dashboardFormatters";
 import OpportunityDetailsModal from "../../opportunities/components/OpportunityDetailsModal";
 
-import type {
-  DashboardActivity,
-} from "../types/dashboardTypes";
+import type { DashboardActivity } from "../types/dashboardTypes";
 
 interface DashboardActivityChartProps {
   activity: DashboardActivity[];
@@ -62,32 +56,48 @@ export const DashboardActivityChart = ({
     }));
 
   return (
-    <Card
-      withBorder
-      radius="lg"
-      padding="lg"
-      style={{
-        backgroundColor: "var(--mantine-color-dark-7)",
-        borderColor: "var(--app-border)",
-      }}
-    >
-      <Stack gap="lg">
-        <div>
-          <Title order={4}>Activity over time</Title>
-          <Text size="xs" c="dimmed" mt={4}>
+    <Card padding="lg" className="flex h-full min-w-0 flex-col">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-bold text-primary-text">
+            Activity over time
+          </h3>
+          <p className="mt-1 text-xs text-muted-text">
             Jobs and gigs tracked over the recent months
-          </Text>
+          </p>
         </div>
 
-        {chartData.length === 0 ? (
-          <Text size="sm" c="dimmed" ta="center" py="xl">
-            Activity data will appear here as you track opportunities.
-          </Text>
-        ) : (
-          <ResponsiveContainer width="100%" height={280}>
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="flex items-center gap-1.5 text-xs text-secondary-text">
+            <span className="h-2 w-2 rounded-sm bg-job" />
+            Jobs
+          </span>
+          <span className="flex items-center gap-1.5 text-xs text-secondary-text">
+            <span className="h-2 w-2 rounded-sm bg-gig" />
+            Gigs
+          </span>
+        </div>
+      </div>
+
+      {chartData.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-elevated text-muted-text">
+            <IconChartBar size={22} />
+          </div>
+          <p className="mt-3 text-sm font-medium text-primary-text">
+            No activity to display yet
+          </p>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-text">
+            Activity data will appear here as you track more opportunities.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-5 min-h-65 min-w-0 w-full flex-1">
+          <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
-              margin={{ top: 8, right: 8, left: -16, bottom: 4 }}
+              margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
+              barCategoryGap="30%"
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -97,57 +107,109 @@ export const DashboardActivityChart = ({
 
               <XAxis
                 dataKey="monthLabel"
-                tick={{ fill: "var(--mantine-color-dimmed)", fontSize: 12 }}
+                tick={{
+                  fill: "var(--app-text-muted)",
+                  fontSize: 11,
+                }}
                 axisLine={false}
                 tickLine={false}
+                tickMargin={10}
               />
 
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: "var(--mantine-color-dimmed)", fontSize: 12 }}
+                tick={{
+                  fill: "var(--app-text-muted)",
+                  fontSize: 11,
+                }}
                 axisLine={false}
                 tickLine={false}
+                width={32}
               />
 
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "var(--mantine-color-dark-7)",
+                  backgroundColor: "var(--app-surface-elevated)",
                   border: "1px solid var(--app-border)",
-                  borderRadius: 8,
+                  borderRadius: 10,
+                  color: "var(--app-text-primary)",
+                  fontSize: 12,
+                }}
+                labelStyle={{
+                  color: "var(--app-text-primary)",
+                  fontWeight: 600,
+                  marginBottom: 4,
+                }}
+                itemStyle={{
+                  color: "var(--app-text-secondary)",
+                }}
+                cursor={{
+                  fill: "var(--app-border)",
+                  opacity: 0.2,
                 }}
               />
-
-              <Legend />
 
               <Bar
                 dataKey="jobs"
                 name="Jobs"
-                fill="#38C9BD"
+                fill="var(--app-job)"
                 radius={[4, 4, 0, 0]}
+                maxBarSize={32}
               />
 
               <Bar
                 dataKey="gigs"
                 name="Gigs"
-                fill="#F5A742"
+                fill="var(--app-gig)"
                 radius={[4, 4, 0, 0]}
+                maxBarSize={32}
               />
             </BarChart>
           </ResponsiveContainer>
-        )}
-      </Stack>
+        </div>
+      )}
     </Card>
   );
 };
 
+const getStatusVariant = (
+  status: string,
+): "neutral" | "success" | "danger" | "warning" | "info" => {
+  const normalizedStatus = status.toLowerCase();
+
+  if (["accepted", "completed"].includes(normalizedStatus)) {
+    return "success";
+  }
+
+  if (
+    ["rejected", "withdrawn", "declined", "cancelled"].includes(
+      normalizedStatus,
+    )
+  ) {
+    return "danger";
+  }
+
+  if (
+    ["interview", "offer", "negotiating", "in_progress"].includes(
+      normalizedStatus,
+    )
+  ) {
+    return "warning";
+  }
+
+  if (["applied", "contacted"].includes(normalizedStatus)) {
+    return "info";
+  }
+
+  return "neutral";
+};
+
 export const DashboardRecentOpportunities = () => {
-  const [selectedOpportunityId, setSelectedOpportunityId] = useState<string | null>(null);
-  const {
-    data,
-    isPending,
-    isError,
-    error,
-  } = useOpportunities({
+  const [selectedOpportunityId, setSelectedOpportunityId] = useState<
+    string | null
+  >(null);
+
+  const { data, isPending, isError, error } = useOpportunities({
     sort: "newest",
     page: 1,
     limit: 5,
@@ -155,138 +217,198 @@ export const DashboardRecentOpportunities = () => {
 
   if (isPending) {
     return (
-      <Card withBorder radius="lg" padding="lg">
-        <Stack align="center" py="xl">
-          <Loader color="brand" />
-          <Text size="sm" c="dimmed">
-            Loading recent opportunities...
-          </Text>
-        </Stack>
+      <Card padding="lg" className="h-full min-w-0">
+        <div>
+          <div className="h-5 w-40 animate-pulse rounded bg-surface-elevated" />
+          <div className="mt-2 h-3 w-48 animate-pulse rounded bg-surface-elevated" />
+        </div>
+
+        <div className="mt-6 flex flex-col gap-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="flex items-center gap-3">
+              <div className="h-10 w-10 animate-pulse rounded-xl bg-surface-elevated" />
+              <div className="min-w-0 flex-1">
+                <div className="h-3 w-2/3 animate-pulse rounded bg-surface-elevated" />
+                <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-surface-elevated" />
+              </div>
+              <div className="h-5 w-14 animate-pulse rounded bg-surface-elevated" />
+            </div>
+          ))}
+        </div>
       </Card>
     );
   }
 
   if (isError) {
     return (
-      <Alert color="red" title="Unable to load recent opportunities">
-        {error instanceof Error
-          ? error.message
-          : "Something went wrong."}
-      </Alert>
+      <Card padding="lg" className="h-full min-w-0 border-danger/30">
+        <h3 className="text-base font-bold text-primary-text">
+          Unable to load recent opportunities
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-secondary-text">
+          {error instanceof Error
+            ? error.message
+            : "Something went wrong while loading your opportunities."}
+        </p>
+      </Card>
     );
   }
 
   const opportunities = data?.opportunities ?? [];
+  const totalTracked = data?.pagination.total ?? 0;
 
   return (
     <>
-    <Card
-      withBorder
-      radius="lg"
-      padding="lg"
-      style={{
-        backgroundColor: "var(--mantine-color-dark-7)",
-        borderColor: "var(--app-border)",
-      }}
-    >
-      <Stack gap="md">
-        <Group justify="space-between">
-          <div>
-            <Title order={4}>Recent opportunities</Title>
-            <Text size="xs" c="dimmed" mt={4}>
+      <Card padding="lg" className="flex h-full min-w-0 flex-col">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-primary-text">
+              Recent opportunities
+            </h3>
+            <p className="mt-1 text-xs text-muted-text">
               Your latest tracked jobs and gigs
-            </Text>
+            </p>
           </div>
 
-          <Badge variant="light" color="brand">
-            {data?.pagination.total ?? 0} tracked
+          <Badge variant="brand" size="sm">
+            {totalTracked} tracked
           </Badge>
-        </Group>
+        </div>
 
         {opportunities.length === 0 ? (
-          <Text size="sm" c="dimmed" ta="center" py="xl">
-            You haven't added any opportunities yet.
-          </Text>
+          <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+            <p className="text-sm font-medium text-primary-text">
+              No opportunities yet
+            </p>
+            <p className="mt-1 text-xs text-muted-text">
+              Your recently added opportunities will appear here.
+            </p>
+          </div>
         ) : (
-          <Table.ScrollContainer minWidth={550}>
-            <Table verticalSpacing="sm">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Title</Table.Th>
-                  <Table.Th>Type</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Follow-up</Table.Th>
-                  <Table.Th>Created</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
+          <>
+            {/* Desktop layout */}
+            <div className="mt-5 hidden min-w-0 md:block">
+              <div className="grid grid-cols-[minmax(0,1fr)_56px_82px] items-center gap-3 border-b border-border px-2 pb-3 text-xs font-semibold text-muted-text xl:grid-cols-[minmax(0,1fr)_56px_82px_88px]">
+                <span>Opportunity</span>
+                <span>Type</span>
+                <span>Status</span>
+                <span className="hidden xl:block">Follow-up</span>
+              </div>
 
-              <Table.Tbody>
+              <div className="divide-y divide-border/70">
                 {opportunities.map((opportunity) => (
-                  <Table.Tr 
+                  <button
                     key={opportunity._id}
-                    tabIndex={0}
+                    type="button"
+                    onClick={() =>
+                      setSelectedOpportunityId(opportunity._id)
+                    }
+                    className="grid w-full grid-cols-[minmax(0,1fr)_56px_82px] items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-surface-elevated/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand xl:grid-cols-[minmax(0,1fr)_56px_82px_88px]"
                     aria-label={`View details for ${opportunity.title}`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSelectedOpportunityId(opportunity._id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setSelectedOpportunityId(opportunity._id);
-                      }
-                    }}>
-                    <Table.Td>
-                      <Stack gap={2}>
-                        <Text size="sm" fw={600}>
-                          {opportunity.title}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          {opportunity.organizationName || "No organization"}
-                        </Text>
-                      </Stack>
-                    </Table.Td>
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-primary-text">
+                        {opportunity.title}
+                      </span>
+                      <span className="mt-1 block truncate text-xs text-muted-text">
+                        {opportunity.organizationName || "No organization"}
+                      </span>
+                    </span>
 
-                    <Table.Td>
+                    <span>
                       <Badge
-                        color={opportunity.type === "job" ? "teal" : "orange"}
-                        variant="light"
+                        variant={opportunity.type === "job" ? "job" : "gig"}
+                        size="sm"
                       >
-                        {opportunity.type}
+                        {opportunity.type === "job" ? "Job" : "Gig"}
                       </Badge>
-                    </Table.Td>
+                    </span>
 
-                    <Table.Td>
-                      <Badge variant="light" color="gray">
+                    <span className="min-w-0">
+                      <Badge
+                        variant={getStatusVariant(opportunity.status)}
+                        size="sm"
+                      >
                         {formatStatusLabel(opportunity.status)}
                       </Badge>
-                    </Table.Td>
+                    </span>
 
-                    <Table.Td>
-                      <Text size="xs" c="dimmed">
-                        {opportunity.followUpAt
-                          ? new Date(opportunity.followUpAt).toLocaleDateString()
-                          : "—"}
-                      </Text>
-                    </Table.Td>
-
-                    <Table.Td>
-                      <Text size="xs" c="dimmed">
-                        {new Date(opportunity.createdAt).toLocaleDateString()}
-                      </Text>
-                    </Table.Td>
-                  </Table.Tr>
+                    <span className="hidden truncate text-xs text-secondary-text xl:block">
+                      {opportunity.followUpAt
+                        ? new Date(
+                            opportunity.followUpAt,
+                          ).toLocaleDateString()
+                        : "—"}
+                    </span>
+                  </button>
                 ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        )}
-      </Stack>
-    </Card>
+              </div>
+            </div>
 
-    <OpportunityDetailsModal
-      opportunityId={selectedOpportunityId}
-      opened={Boolean(selectedOpportunityId)}
-      onClose={() => setSelectedOpportunityId(null)}
-    />
+            {/* Mobile layout */}
+            <div className="mt-4 flex flex-col divide-y divide-border/70 md:hidden">
+              {opportunities.map((opportunity) => (
+                <button
+                  key={opportunity._id}
+                  type="button"
+                  onClick={() => setSelectedOpportunityId(opportunity._id)}
+                  className="flex w-full min-w-0 items-center gap-3 py-3 text-left first:pt-0 last:pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  aria-label={`View details for ${opportunity.title}`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-sm font-bold uppercase text-secondary-text">
+                    {opportunity.organizationName?.charAt(0) ||
+                      opportunity.title.charAt(0)}
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-primary-text">
+                      {opportunity.title}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-muted-text">
+                      {opportunity.organizationName || "No organization"}
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={opportunity.type === "job" ? "job" : "gig"}
+                        size="sm"
+                      >
+                        {opportunity.type === "job" ? "Job" : "Gig"}
+                      </Badge>
+                      <Badge
+                        variant={getStatusVariant(opportunity.status)}
+                        size="sm"
+                      >
+                        {formatStatusLabel(opportunity.status)}
+                      </Badge>
+                    </span>
+                  </span>
+
+                  <IconArrowRight
+                    size={17}
+                    className="shrink-0 text-muted-text"
+                  />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="mt-5 border-t border-border/70 pt-4">
+          <Link
+            to="/opportunities"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition-colors hover:text-brand-hover"
+          >
+            View all opportunities
+            <IconArrowRight size={16} />
+          </Link>
+        </div>
+      </Card>
+
+      <OpportunityDetailsModal
+        opportunityId={selectedOpportunityId}
+        opened={Boolean(selectedOpportunityId)}
+        onClose={() => setSelectedOpportunityId(null)}
+      />
     </>
   );
 };
