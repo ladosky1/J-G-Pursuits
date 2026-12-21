@@ -420,7 +420,7 @@ const RemindersPage = () => {
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 flex-col gap-1 pl-[52px] sm:items-end sm:pl-0">
+                        <div className="flex shrink-0 flex-col gap-1 pl-13 sm:items-end sm:pl-0">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-text">
                             Follow-up
                           </span>
