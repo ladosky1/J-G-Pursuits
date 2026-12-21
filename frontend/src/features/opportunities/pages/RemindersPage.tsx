@@ -1,35 +1,27 @@
-import { useState } from "react";
-import {
-  Alert,
-  Badge,
-  Card,
-  Center,
-  Group,
-  Loader,
-  Pagination,
-  Select,
-  Stack,
-  Tabs,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
-import { useDebouncedValue } from "@mantine/hooks";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   IconAlertCircle,
   IconBell,
   IconCalendar,
+  IconChevronLeft,
+  IconChevronRight,
   IconSearch,
 } from "@tabler/icons-react";
-import { useSearchParams } from "react-router-dom";
 
-import { useReminders } from "../../opportunities/hooks/useReminders";
+import Button from "../../../app/components/ui/Button";
+import Card from "../../../app/components/ui/Card";
+import Badge from "../../../app/components/ui/Badge";
+import Input from "../../../app/components/ui/Input";
+import Select from "../../../app/components/ui/Select";
+
+import { useReminders } from "../hooks/useReminders";
 import OpportunityDetailsModal from "../components/OpportunityDetailsModal";
 
 import type {
   OpportunityType,
   ReminderStatus,
-} from "../../opportunities/types/opportunityTypes";
+} from "../types/opportunityTypes";
 
 const PAGE_SIZE = 10;
 
@@ -66,9 +58,25 @@ const formatDateTime = (date: string | null | undefined) => {
   });
 };
 
+const getReminderVariant = (
+  status: ReminderStatus,
+): "info" | "warning" | "danger" | "success" => {
+  switch (status) {
+    case "due":
+      return "warning";
+    case "overdue":
+      return "danger";
+    case "sent":
+      return "success";
+    default:
+      return "info";
+  }
+};
+
 const RemindersPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedOpportunityId, setSelectedOpportunityId] = useState<string | null>(null);
+  const [selectedOpportunityId, setSelectedOpportunityId] =
+    useState<string | null>(null);
 
   const requestedStatus = searchParams.get("status");
 
@@ -86,7 +94,7 @@ const RemindersPage = () => {
       : null;
 
   const searchValue = searchParams.get("search") ?? "";
-  const [debouncedSearch] = useDebouncedValue(searchValue, 350);
+  const [debouncedSearch, setDebouncedSearch] = useState(searchValue);
 
   const requestedPage = Number(searchParams.get("page"));
 
@@ -95,12 +103,21 @@ const RemindersPage = () => {
       ? requestedPage
       : 1;
 
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(searchValue);
+    }, 350);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchValue]);
+
   const {
     data,
     isLoading,
     isError,
     error,
     refetch,
+    isFetching,
   } = useReminders({
     status: activeStatus,
     ...(activeType ? { type: activeType } : {}),
@@ -127,11 +144,9 @@ const RemindersPage = () => {
     setSearchParams(nextParams, { replace: true });
   };
 
-  const handleStatusChange = (value: string | null) => {
-    if (!value) return;
-
+  const handleStatusChange = (status: ReminderStatus) => {
     updateParams({
-      status: value === "upcoming" ? null : value,
+      status: status === "upcoming" ? null : status,
       page: null,
     });
   };
@@ -156,215 +171,324 @@ const RemindersPage = () => {
     });
   };
 
+  const reminders = data?.reminders ?? [];
+  const pagination = data?.pagination;
+
   return (
     <>
-    <Stack gap="lg">
-      <Stack gap={4}>
-        <Title order={2}>Reminders</Title>
+      <div className="flex min-w-0 flex-col gap-6">
+        {/* Page heading */}
+        <section>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+            Stay on top of follow-ups
+          </p>
 
-        <Text size="sm" c="dimmed">
-          Keep track of your upcoming follow-ups and reminder emails.
-        </Text>
-      </Stack>
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-2xl font-extrabold tracking-tight text-primary-text sm:text-3xl">
+                Reminders
+              </h2>
 
-      <Tabs value={activeStatus} onChange={handleStatusChange}>
-        <Tabs.List>
-          {REMINDER_TABS.map((tab) => (
-            <Tabs.Tab key={tab.value} value={tab.value}>
-              {tab.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-      </Tabs>
+              <p className="mt-2 text-sm leading-relaxed text-secondary-text">
+                Keep track of upcoming follow-ups and reminder emails.
+              </p>
+            </div>
 
-      <Stack gap="sm">
-        <TextInput
-          placeholder="Search by title or organization..."
-          leftSection={<IconSearch size={16} />}
-          value={searchValue}
-          onChange={(event) =>
-            handleSearchChange(event.currentTarget.value)
-          }
-        />
+            {pagination && (
+              <p className="shrink-0 text-sm text-muted-text">
+                <span className="font-semibold text-primary-text">
+                  {pagination.total}
+                </span>{" "}
+                {pagination.total === 1 ? "reminder" : "reminders"} tracked
+              </p>
+            )}
+          </div>
+        </section>
 
-        <Select
-          placeholder="All opportunity types"
-          clearable
-          value={activeType}
-          onChange={handleTypeChange}
-          data={TYPE_OPTIONS}
-        />
-      </Stack>
+        {/* Status filters */}
+        <section className="flex min-w-0 flex-col gap-4">
+          <div
+            role="tablist"
+            aria-label="Filter reminders by status"
+            className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-border/80 bg-surface p-1"
+          >
+            {REMINDER_TABS.map((tab) => {
+              const isActive = activeStatus === tab.value;
 
-      {isLoading && (
-        <Center py="xl">
-          <Loader color="brand" />
-        </Center>
-      )}
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleStatusChange(tab.value)}
+                  className={[
+                    "min-h-10 shrink-0 rounded-lg px-3 text-xs font-semibold",
+                    "transition-colors duration-150 sm:px-4 sm:text-sm",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                    isActive
+                      ? "bg-brand text-background"
+                      : "text-secondary-text hover:bg-surface-elevated hover:text-primary-text",
+                  ].join(" ")}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-      {isError && (
-        <Alert
-          icon={<IconAlertCircle size={18} />}
-          title="Unable to load reminders"
-          color="red"
-        >
-          <Stack gap="sm">
-            <Text size="sm">
-              {error instanceof Error
-                ? error.message
-                : "Something went wrong while fetching reminders."}
-            </Text>
+          {/* Search and type filter */}
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <Input
+              placeholder="Search by title or organization..."
+              leftIcon={<IconSearch size={17} />}
+              value={searchValue}
+              onChange={(event) =>
+                handleSearchChange(event.currentTarget.value)
+              }
+              aria-label="Search reminders"
+            />
 
-            <Text
-              size="sm"
-              fw={600}
-              c="red"
-              style={{ cursor: "pointer" }}
-              onClick={() => void refetch()}
-            >
-              Try again
-            </Text>
-          </Stack>
-        </Alert>
-      )}
+            <Select
+              value={activeType}
+              onChange={handleTypeChange}
+              options={TYPE_OPTIONS}
+              placeholder="All opportunity types"
+              aria-label="Filter by opportunity type"
+            />
+          </div>
+        </section>
 
-      {!isLoading && !isError && data && (
-        <Stack gap="md">
-          <Text size="sm" c="dimmed">
-            {data.pagination.total}{" "}
-            {data.pagination.total === 1 ? "reminder" : "reminders"}
-          </Text>
+        {/* Loading state */}
+        {isLoading && (
+          <div className="flex flex-col gap-3" aria-label="Loading reminders">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Card key={index} padding="lg">
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-surface-elevated" />
 
-          {data.reminders.length === 0 ? (
-            <Center py={60}>
-              <Stack align="center" gap="sm">
-                <IconBell size={36} stroke={1.5} />
+                  <div className="min-w-0 flex-1">
+                    <div className="h-4 w-2/5 animate-pulse rounded bg-surface-elevated" />
+                    <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-surface-elevated" />
+                    <div className="mt-4 h-3 w-1/2 animate-pulse rounded bg-surface-elevated" />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
 
-                <Title order={4}>No reminders found</Title>
+        {/* Error state */}
+        {isError && (
+          <Card padding="lg" className="border-danger/30">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
+                <IconAlertCircle size={20} />
+              </div>
 
-                <Text size="sm" c="dimmed" ta="center">
-                  {activeStatus === "upcoming"
-                    ? "You don't have any upcoming follow-ups."
-                    : `There are no ${activeStatus} reminders matching your filters.`}
-                </Text>
-              </Stack>
-            </Center>
-          ) : (
-            <>
-              <Stack gap="sm">
-                {data.reminders.map((reminder) => (
-                  <Card
-                    key={reminder._id}
-                    withBorder
-                    radius="md"
-                    padding="lg"
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`View details for ${reminder.title}`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setSelectedOpportunityId(reminder._id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setSelectedOpportunityId(reminder._id);
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-primary-text">
+                  Unable to load reminders
+                </h3>
+
+                <p className="mt-1 text-sm leading-relaxed text-secondary-text">
+                  {error instanceof Error
+                    ? error.message
+                    : "Something went wrong while fetching reminders."}
+                </p>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={isFetching}
+                  onClick={() => void refetch()}
+                  className="mt-4"
+                >
+                  Try again
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Reminder results */}
+        {!isLoading && !isError && data && (
+          <section className="flex min-w-0 flex-col gap-3">
+            {reminders.length === 0 ? (
+              <Card padding="lg">
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-elevated text-muted-text">
+                    <IconBell size={23} />
+                  </div>
+
+                  <h3 className="mt-4 text-base font-semibold text-primary-text">
+                    No reminders found
+                  </h3>
+
+                  <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-text">
+                    {activeStatus === "upcoming"
+                      ? "You don't have any upcoming follow-ups. Set a follow-up date on an opportunity to see it here."
+                      : `There are no ${activeStatus} reminders matching your current filters.`}
+                  </p>
+                </div>
+              </Card>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-primary-text">
+                    {activeStatus === "due"
+                      ? "Due today"
+                      : REMINDER_TABS.find(
+                          (tab) => tab.value === activeStatus,
+                        )?.label}{" "}
+                    <span className="font-normal text-muted-text">
+                      ({pagination?.total ?? reminders.length})
+                    </span>
+                  </p>
+
+                  {isFetching && (
+                    <span className="text-xs text-muted-text">
+                      Updating...
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  {reminders.map((reminder) => (
+                    <Card
+                      key={reminder._id}
+                      padding="md"
+                      interactive
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for ${reminder.title}`}
+                      onClick={() =>
+                        setSelectedOpportunityId(reminder._id)
                       }
-                    }}
-                  >
-                    <Stack gap="sm">
-                      <Group
-                        justify="space-between"
-                        align="flex-start"
-                      >
-                        <Stack gap={4} style={{ flex: 1 }}>
-                          <Text fw={600}>
-                            {reminder.title}
-                          </Text>
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" ||
+                          event.key === " "
+                        ) {
+                          event.preventDefault();
+                          setSelectedOpportunityId(reminder._id);
+                        }
+                      }}
+                    >
+                      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-secondary-text">
+                            <IconCalendar size={19} />
+                          </div>
 
-                          <Text size="sm" c="dimmed">
-                            {reminder.organizationName ||
-                              "No organization specified"}
-                          </Text>
-                        </Stack>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-sm font-semibold text-primary-text sm:text-base">
+                              {reminder.title}
+                            </h3>
 
-                        <Badge
-                          color={
-                            activeStatus === "overdue"
-                              ? "red"
-                              : activeStatus === "due"
-                                ? "orange"
-                                : activeStatus === "sent"
-                                  ? "green"
-                                  : "blue"
-                          }
-                          variant="light"
-                        >
-                          {activeStatus === "sent"
-                            ? "Email sent"
-                            : REMINDER_TABS.find(
-                                (tab) => tab.value === activeStatus,
-                              )?.label}
-                        </Badge>
-                      </Group>
+                            <p className="mt-1 truncate text-xs text-muted-text sm:text-sm">
+                              {reminder.organizationName ||
+                                "No organization specified"}
+                            </p>
 
-                      <Group gap="xs">
-                        <Badge
-                          color={
-                            reminder.type === "job" ? "blue" : "grape"
-                          }
-                        >
-                          {reminder.type === "job" ? "Job" : "Gig"}
-                        </Badge>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <Badge
+                                variant={
+                                  reminder.type === "job" ? "job" : "gig"
+                                }
+                                size="sm"
+                              >
+                                {reminder.type === "job" ? "Job" : "Gig"}
+                              </Badge>
 
-                        <Badge variant="outline" color="gray">
-                          {reminder.category?.name || "Uncategorized"}
-                        </Badge>
-                      </Group>
+                              <Badge variant="neutral" size="sm">
+                                {reminder.category?.name || "Uncategorized"}
+                              </Badge>
 
-                      <Group gap="xs">
-                        <IconCalendar
-                          size={16}
-                          color="var(--mantine-color-dimmed)"
-                        />
+                              <Badge
+                                variant={getReminderVariant(activeStatus)}
+                                size="sm"
+                                dot
+                              >
+                                {activeStatus === "sent"
+                                  ? "Email sent"
+                                  : REMINDER_TABS.find(
+                                      (tab) => tab.value === activeStatus,
+                                    )?.label}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
 
-                        <Text size="sm" c="dimmed">
-                          Follow-up: {formatDateTime(reminder.followUpAt)}
-                        </Text>
-                      </Group>
+                        <div className="flex shrink-0 flex-col gap-1 pl-[52px] sm:items-end sm:pl-0">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-text">
+                            Follow-up
+                          </span>
 
-                      {activeStatus === "sent" &&
-                        reminder.followUpEmailSentAt && (
-                          <Text size="xs" c="dimmed">
-                            Email sent:{" "}
-                            {formatDateTime(
-                              reminder.followUpEmailSentAt,
+                          <span className="text-xs font-medium text-secondary-text sm:text-sm">
+                            {formatDateTime(reminder.followUpAt)}
+                          </span>
+
+                          {activeStatus === "sent" &&
+                            reminder.followUpEmailSentAt && (
+                              <span className="mt-1 text-[11px] text-muted-text">
+                                Sent{" "}
+                                {formatDateTime(
+                                  reminder.followUpEmailSentAt,
+                                )}
+                              </span>
                             )}
-                          </Text>
-                        )}
-                    </Stack>
-                  </Card>
-                ))}
-              </Stack>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
 
-              {data.pagination.totalPages > 1 && (
-                <Group justify="center" mt="md">
-                  <Pagination
-                    value={activePage}
-                    onChange={handlePageChange}
-                    total={data.pagination.totalPages}
-                  />
-                </Group>
-              )}
-            </>
-          )}
-        </Stack>
-      )}
-    </Stack>
+                {/* Pagination */}
+                {pagination && pagination.totalPages > 1 && (
+                  <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs text-muted-text">
+                      Page {pagination.page} of {pagination.totalPages}
+                    </p>
 
-    <OpportunityDetailsModal
-      opportunityId={selectedOpportunityId}
-      opened={Boolean(selectedOpportunityId)}
-      onClose={() => setSelectedOpportunityId(null)}
-    />
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<IconChevronLeft size={15} />}
+                        disabled={!pagination.hasPreviousPage}
+                        onClick={() =>
+                          handlePageChange(activePage - 1)
+                        }
+                      >
+                        Previous
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        rightIcon={<IconChevronRight size={15} />}
+                        disabled={!pagination.hasNextPage}
+                        onClick={() =>
+                          handlePageChange(activePage + 1)
+                        }
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+      </div>
+
+      <OpportunityDetailsModal
+        opportunityId={selectedOpportunityId}
+        opened={Boolean(selectedOpportunityId)}
+        onClose={() => setSelectedOpportunityId(null)}
+      />
     </>
   );
 };
