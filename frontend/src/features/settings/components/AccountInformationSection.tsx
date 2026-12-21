@@ -1,27 +1,22 @@
+
 import { useEffect, useState } from "react";
 import axios from "axios";
-
-import {
-  Alert,
-  Button,
-  Card,
-  Divider,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
   IconAlertCircle,
   IconCheck,
+  IconChevronRight,
   IconMail,
   IconUser,
 } from "@tabler/icons-react";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import Card from "../../../app/components/ui/Card";
+import Button from "../../../app/components/ui/Button";
+import Input from "../../../app/components/ui/Input";
+import Modal from "../../../app/components/ui/Modal";
 
 import { useAuth } from "../../auth/context/useAuth";
 import { authService } from "../../auth/services/authService";
@@ -35,6 +30,8 @@ import {
   type VerifyEmailChangeFormValues,
 } from "../../auth/schemas/authSchema";
 
+type ActiveModal = "name" | "email" | null;
+
 const getErrorMessage = (
   error: unknown,
   fallback = "Something went wrong. Please try again.",
@@ -46,30 +43,17 @@ const getErrorMessage = (
   return fallback;
 };
 
-const formatAccountDate = (date: string): string => {
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "—";
-  }
-
-  return parsedDate.toLocaleDateString("en-NG", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-};
-
 const AccountInformationSection = () => {
   const { user, updateUser } = useAuth();
 
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [nameSuccess, setNameSuccess] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [isEmailVerificationPending, setIsEmailVerificationPending] =
     useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
 
+  // Display name form
   const {
     register: registerName,
     handleSubmit: handleNameSubmit,
@@ -94,21 +78,20 @@ const AccountInformationSection = () => {
       updateUser(updatedUser);
       resetNameForm({ name: updatedUser.name });
       setNameError(null);
-      setNameSuccess("Display name updated.");
+      setActiveModal(null);
     },
 
     onError: (error: unknown) => {
-      setNameSuccess(null);
       setNameError(getErrorMessage(error));
     },
   });
 
   const onNameSubmit = (values: UpdateNameFormValues) => {
     setNameError(null);
-    setNameSuccess(null);
     updateNameMutation.mutate(values);
   };
 
+  // Email forms
   const {
     register: registerEmail,
     handleSubmit: handleEmailSubmit,
@@ -145,7 +128,6 @@ const AccountInformationSection = () => {
     },
 
     onError: (error: unknown) => {
-      setEmailSuccess(null);
       setEmailError(getErrorMessage(error));
     },
   });
@@ -153,24 +135,17 @@ const AccountInformationSection = () => {
   const verifyEmailChangeMutation = useMutation({
     mutationFn: async (values: VerifyEmailChangeFormValues) => {
       await authService.verifyEmailChange(values);
-
-      // The verification endpoint returns a message, not the updated user.
       return authService.getCurrentUser();
     },
 
     onSuccess: (updatedUser) => {
       updateUser(updatedUser);
-
       setEmailError(null);
-      setEmailSuccess("Email address updated successfully.");
-      setIsEmailVerificationPending(false);
-
-      resetEmailForm();
-      resetEmailCodeForm();
+      setEmailSuccess(null);
+      closeModal();
     },
 
     onError: (error: unknown) => {
-      setEmailSuccess(null);
       setEmailError(getErrorMessage(error));
     },
   });
@@ -183,173 +158,276 @@ const AccountInformationSection = () => {
 
   const onEmailCodeSubmit = (values: VerifyEmailChangeFormValues) => {
     setEmailError(null);
-    setEmailSuccess(null);
     verifyEmailChangeMutation.mutate(values);
   };
 
+  const closeModal = () => {
+    if (
+      updateNameMutation.isPending ||
+      requestEmailChangeMutation.isPending ||
+      verifyEmailChangeMutation.isPending
+    ) {
+      return;
+    }
+
+    setActiveModal(null);
+    setIsEmailVerificationPending(false);
+    setNameError(null);
+    setEmailError(null);
+    setEmailSuccess(null);
+    resetNameForm({ name: user?.name ?? "" });
+    resetEmailForm();
+    resetEmailCodeForm();
+  };
+
+  const openNameModal = () => {
+    resetNameForm({ name: user?.name ?? "" });
+    setNameError(null);
+    setActiveModal("name");
+  };
+
+  const openEmailModal = () => {
+    resetEmailForm();
+    resetEmailCodeForm();
+    setIsEmailVerificationPending(false);
+    setEmailError(null);
+    setEmailSuccess(null);
+    setActiveModal("email");
+  };
+
   return (
-    <Card withBorder radius="md" p="lg">
-      <Stack gap="md">
-        <Stack gap={4}>
-          <Title order={4}>
-            <IconUser
-              size={19}
-              style={{ verticalAlign: "middle", marginRight: 8 }}
-            />
-            Account information
-          </Title>
+    <>
+      <Card padding="lg">
+        <div className="space-y-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <IconUser size={19} className="text-brand" />
+              <h2 className="text-base font-bold text-primary-text">
+                Account information
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-secondary-text">
+              Manage the personal details associated with your account.
+            </p>
+          </div>
 
-          <Text size="sm" c="dimmed">
-            Your registered account details.
-          </Text>
-        </Stack>
+          <div className="divide-y divide-border">
+            <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-secondary-text">
+                  <IconUser size={19} />
+                </div>
 
-        <Divider />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-primary-text">
+                    Display name
+                  </p>
+                  <p className="mt-1 wrap-break-word text-sm text-secondary-text">
+                    {user?.name || "Not set"}
+                  </p>
+                </div>
+              </div>
 
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openNameModal}
+                rightIcon={<IconChevronRight size={15} />}
+                className="w-full sm:w-auto"
+              >
+                Edit name
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-elevated text-secondary-text">
+                  <IconMail size={19} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-primary-text">
+                    Email address
+                  </p>
+                  <p className="mt-1 break-all text-sm text-secondary-text">
+                    {user?.email || "Not set"}
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openEmailModal}
+                rightIcon={<IconChevronRight size={15} />}
+                className="w-full sm:w-auto"
+              >
+                Change email
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Display name modal */}
+      <Modal
+        opened={activeModal === "name"}
+        onClose={closeModal}
+        title="Update display name"
+        description="Change the name displayed across your J&GPursuits account."
+        size="sm"
+        fitContent
+      >
         <form onSubmit={handleNameSubmit(onNameSubmit)}>
-          <Stack gap="sm">
-            <TextInput
+          <div className="space-y-5">
+            {nameError && (
+              <div className="flex gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+                <IconAlertCircle size={18} className="shrink-0" />
+                <p>{nameError}</p>
+              </div>
+            )}
+
+            <Input
               label="Display name"
               placeholder="Enter your display name"
               autoComplete="name"
               maxLength={80}
+              autoFocus
               {...registerName("name")}
               error={nameErrors.name?.message}
             />
 
-            {nameError && (
-              <Alert
-                icon={<IconAlertCircle size={18} />}
-                color="red"
-                variant="light"
-                radius="md"
+            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeModal}
+                disabled={updateNameMutation.isPending}
               >
-                {nameError}
-              </Alert>
-            )}
+                Cancel
+              </Button>
 
-            {nameSuccess && (
-              <Alert
-                icon={<IconCheck size={18} />}
-                color="green"
-                variant="light"
-                radius="md"
+              <Button
+                type="submit"
+                loading={updateNameMutation.isPending}
               >
-                {nameSuccess}
-              </Alert>
-            )}
-
-            <Button
-              type="submit"
-              color="brand"
-              loading={updateNameMutation.isPending}
-              disabled={updateNameMutation.isPending}
-            >
-              Save display name
-            </Button>
-          </Stack>
+                Save changes
+              </Button>
+            </div>
+          </div>
         </form>
+      </Modal>
 
-        <Stack gap="md">
-          <Stack gap="xs">
-            <Text size="xs" c="dimmed" fw={600}>
-              CURRENT EMAIL ADDRESS
-            </Text>
-            <Text fw={500}>{user?.email ?? "—"}</Text>
-          </Stack>
-
-          <Divider />
-
-          <Stack gap={4}>
-            <Text fw={500} size="sm">
-              Change email address
-            </Text>
-            <Text size="xs" c="dimmed">
-              A verification code will be sent to your new email address.
-            </Text>
-          </Stack>
-
+      {/* Email change modal */}
+      <Modal
+        opened={activeModal === "email"}
+        onClose={closeModal}
+        title={
+          isEmailVerificationPending
+            ? "Verify new email"
+            : "Change email address"
+        }
+        description={
+          isEmailVerificationPending
+            ? "Enter the verification code sent to your new email address."
+            : "We'll send a verification code to the new email address."
+        }
+        size="sm"
+        fitContent
+      >
+        <div className="space-y-5">
           {emailError && (
-            <Alert
-              icon={<IconAlertCircle size={18} />}
-              color="red"
-              variant="light"
-              radius="md"
-            >
-              {emailError}
-            </Alert>
+            <div className="flex gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+              <IconAlertCircle size={18} className="shrink-0" />
+              <p>{emailError}</p>
+            </div>
           )}
 
           {emailSuccess && (
-            <Alert
-              icon={<IconCheck size={18} />}
-              color="green"
-              variant="light"
-              radius="md"
-            >
-              {emailSuccess}
-            </Alert>
+            <div className="flex gap-2 rounded-xl border border-success/30 bg-success/10 p-3 text-sm text-success">
+              <IconCheck size={18} className="shrink-0" />
+              <p>{emailSuccess}</p>
+            </div>
           )}
 
           {!isEmailVerificationPending ? (
             <form onSubmit={handleEmailSubmit(onEmailSubmit)}>
-              <Stack gap="sm">
-                <TextInput
+              <div className="space-y-5">
+                <div className="rounded-xl border border-border bg-background p-3">
+                  <p className="text-xs font-medium text-muted-text">
+                    CURRENT EMAIL
+                  </p>
+                  <p className="mt-1 break-all text-sm text-primary-text">
+                    {user?.email ?? "—"}
+                  </p>
+                </div>
+
+                <Input
                   label="New email address"
                   placeholder="Enter your new email"
                   type="email"
                   autoComplete="email"
+                  autoFocus
                   {...registerEmail("newEmail")}
                   error={emailErrors.newEmail?.message}
                 />
 
-                <Button
-                  type="submit"
-                  color="brand"
-                  leftSection={<IconMail size={16} />}
-                  loading={requestEmailChangeMutation.isPending}
-                  disabled={requestEmailChangeMutation.isPending}
-                >
-                  Send verification code
-                </Button>
-              </Stack>
+                <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeModal}
+                    disabled={requestEmailChangeMutation.isPending}
+                  >
+                    Cancel
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    loading={requestEmailChangeMutation.isPending}
+                  >
+                    Send verification code
+                  </Button>
+                </div>
+              </div>
             </form>
           ) : (
             <form onSubmit={handleEmailCodeSubmit(onEmailCodeSubmit)}>
-              <Stack gap="sm">
-                <TextInput
+              <div className="space-y-5">
+                <Input
                   label="Verification code"
                   placeholder="Enter your 6-digit code"
                   maxLength={6}
                   inputMode="numeric"
                   autoComplete="one-time-code"
+                  autoFocus
                   {...registerEmailCode("code")}
                   error={emailCodeErrors.code?.message}
                 />
 
-                <Button
-                  type="submit"
-                  color="brand"
-                  loading={verifyEmailChangeMutation.isPending}
-                  disabled={verifyEmailChangeMutation.isPending}
-                >
-                  Verify new email
-                </Button>
-              </Stack>
+                <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeModal}
+                    disabled={verifyEmailChangeMutation.isPending}
+                  >
+                    Cancel
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    loading={verifyEmailChangeMutation.isPending}
+                  >
+                    Verify email
+                  </Button>
+                </div>
+              </div>
             </form>
           )}
-        </Stack>
-
-        <Stack gap="xs">
-          <Text size="xs" c="dimmed" fw={600}>
-            MEMBER SINCE
-          </Text>
-          <Text fw={500}>
-            {user?.createdAt ? formatAccountDate(user.createdAt) : "—"}
-          </Text>
-        </Stack>
-      </Stack>
-    </Card>
+        </div>
+      </Modal>
+    </>
   );
 };
 
