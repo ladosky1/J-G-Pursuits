@@ -1,3 +1,4 @@
+
 import { lazy, Suspense } from "react";
 import { Center, Loader } from "@mantine/core";
 import {
@@ -11,6 +12,10 @@ import { ProtectedRoute } from "./features/auth/components/ProtectedRoute";
 import { PublicOnlyRoute } from "./features/auth/components/PublicOnlyRoute";
 
 import AppLayout from "./app/layouts/AppLayout";
+
+const WelcomePage = lazy(
+  () => import("./features/auth/pages/WelcomePage"),
+);
 
 const LoginPage = lazy(
   () => import("./features/auth/pages/LoginPage"),
@@ -58,12 +63,9 @@ const RootRedirect = () => {
     );
   }
 
-  return (
-    <Navigate
-      to={isAuthenticated ? "/dashboard" : "/login"}
-      replace
-    />
-  );
+  return isAuthenticated
+    ? <Navigate to="/dashboard" replace />
+    : <WelcomePage />;
 };
 
 function App() {
@@ -91,31 +93,11 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-
-            <Route
-              path="/opportunities"
-              element={<OpportunitiesPage />}
-            />
-
-            <Route
-              path="/reminders"
-              element={<RemindersPage />}
-            />
-
-            <Route
-              path="/categories"
-              element={<CategoriesPage />}
-            />
-
-            <Route
-              path="/analytics"
-              element={<AnalyticsPage />}
-            />
-
-            <Route
-              path="/settings"
-              element={<SettingsPage />}
-            />
+            <Route path="/opportunities" element={<OpportunitiesPage />} />
+            <Route path="/reminders" element={<RemindersPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
 

@@ -1,42 +1,41 @@
-import { useState } from 'react';
-import axios from 'axios';
-import {
-  Anchor,
-  Button,
-  Container,
-  Group,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-  Alert,
-} from '@mantine/core';
-import { IconAlertCircle, IconBriefcase2 } from '@tabler/icons-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
 
-import { authService } from '../services/authService';
+import { useState } from "react";
+import axios from "axios";
+import {
+  IconAlertCircle,
+  IconEye,
+  IconEyeOff,
+} from "@tabler/icons-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+
+import Button from "../../../app/components/ui/Button";
+import Input from "../../../app/components/ui/Input";
+import AuthLayout from "../components/AuthLayout";
+import { authService } from "../services/authService";
 import {
   registerSchema,
   type RegisterFormValues,
-} from '../schemas/authSchema';
+} from "../schemas/authSchema";
 
 const getErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message
-      ?? 'Unable to create your account. Please try again.';
+    return (
+      error.response?.data?.message ??
+      "Unable to create your account. Please try again."
+    );
   }
 
-  return 'Something went wrong. Please try again.';
+  return "Something went wrong. Please try again.";
 };
 
 const RegisterPage = () => {
   const navigate = useNavigate();
-  const [showError, setShowError] = useState<string | null>(null);
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -45,147 +44,161 @@ const RegisterPage = () => {
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      name: '',
-      email: '',
-      password: '',
-      confirmPassword: '',
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
     },
   });
 
   const registerMutation = useMutation({
     mutationFn: (values: RegisterFormValues) =>
-        authService.register({
-            name: values.name,
-            email: values.email,
-            password: values.password,
-    }),
+      authService.register({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+      }),
 
     onSuccess: (_, values) => {
-      navigate('/verify-email', {
+      navigate("/verify-email", {
         state: { email: values.email },
       });
-    },
-
-    onError: (error: unknown) => {
-      setShowError(getErrorMessage(error));
     },
   });
 
   const onSubmit = (values: RegisterFormValues) => {
-    setShowError(null);
     registerMutation.mutate(values);
   };
 
   return (
-    <Container size={460} px="md" py="xl">
-      <Stack gap="xl" justify="center" mih="85vh">
-        <Stack align="center" gap="sm">
-          <Group gap={8}>
-            <IconBriefcase2 size={30} color="#B6FF2E" stroke={2.2} />
-            <Title order={2} fw={800} c="white">
-              J&G<Text span c="brand">Pursuits</Text>
-            </Title>
-          </Group>
+    <AuthLayout
+      title="Create your account"
+      description="Start organizing your job applications and gigs in one place."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand transition-colors hover:text-brand-hover"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-3 sm:space-y-2.5"
+      >
+        {registerMutation.isError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-5 text-danger"
+          >
+            <IconAlertCircle size={18} className="mt-0.5 shrink-0" />
+            <span>{getErrorMessage(registerMutation.error)}</span>
+          </div>
+        )}
 
-          <Text c="dimmed" size="sm" ta="center">
-            Start organizing your next opportunity.
-          </Text>
-        </Stack>
+        <Input
+          label="Full name"
+          placeholder="Your name"
+          autoComplete="name"
+          required
+          error={errors.name?.message}
+          {...register("name")}
+        />
 
-        <Paper
-          radius="lg"
-          p="xl"
-          withBorder
-          style={{
-            backgroundColor: '#23262F',
-            borderColor: '#414550',
-          }}>
-          <Stack gap="lg">
-            <Stack gap={4}>
-              <Title order={3} c="white">
-                Create your account
-              </Title>
-              <Text size="sm" c="dimmed">
-                Set up your account to start tracking jobs and gigs.
-              </Text>
-            </Stack>
+        <Input
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          required
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
-            {showError && (
-              <Alert
-                icon={<IconAlertCircle size={18} />}
-                color="red"
-                variant="light"
-                radius="md">
-                {showError}
-              </Alert>
-            )}
+        <Input
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          placeholder="Create a password"
+          autoComplete="new-password"
+          required
+          hint="Use at least 8 characters."
+          error={errors.password?.message}
+          rightElement={
+            <button
+              type="button"
+              onClick={() =>
+                setShowPassword((current) => !current)
+              }
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
+              aria-pressed={showPassword}
+              className="rounded-md p-1 text-muted-text transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {showPassword ? (
+                <IconEyeOff size={18} />
+              ) : (
+                <IconEye size={18} />
+              )}
+            </button>
+          }
+          {...register("password")}
+        />
 
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <Stack gap="md">
-                <TextInput
-                  label="Full name"
-                  placeholder="Your name"
-                  autoComplete="name"
-                  {...register('name')}
-                  error={errors.name?.message}
-                  size="md"
-                  radius="md"/>
+        <Input
+          label="Confirm password"
+          type={showConfirmPassword ? "text" : "password"}
+          placeholder="Enter your password again"
+          autoComplete="new-password"
+          required
+          error={errors.confirmPassword?.message}
+          rightElement={
+            <button
+              type="button"
+              onClick={() =>
+                setShowConfirmPassword((current) => !current)
+              }
+              aria-label={
+                showConfirmPassword
+                  ? "Hide confirmation password"
+                  : "Show confirmation password"
+              }
+              aria-pressed={showConfirmPassword}
+              className="rounded-md p-1 text-muted-text transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {showConfirmPassword ? (
+                <IconEyeOff size={18} />
+              ) : (
+                <IconEye size={18} />
+              )}
+            </button>
+          }
+          {...register("confirmPassword")}
+        />
 
-                <TextInput
-                  label="Email address"
-                  placeholder="you@example.com"
-                  type="email"
-                  autoComplete="email"
-                  {...register('email')}
-                  error={errors.email?.message}
-                  size="md"
-                  radius="md"/>
+        <div className="pt-0">
+          <Button
+            type="submit"
+            fullWidth
+            size="lg"
+            loading={registerMutation.isPending}
+          >
+            Create account
+          </Button>
+        </div>
 
-                <PasswordInput
-                  label="Password"
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                  {...register('password')}
-                  error={errors.password?.message}
-                  description="Use at least 8 characters."
-                  size="md"
-                  radius="md"
-                />
-
-                <PasswordInput
-                  label="Confirm password"
-                  placeholder="Enter your password again"
-                  autoComplete="new-password"
-                  {...register('confirmPassword')}
-                  error={errors.confirmPassword?.message}
-                  size="md"
-                  radius="md"
-                />
-
-                <Button
-                  type="submit"
-                  fullWidth
-                  size="md"
-                  radius="md"
-                  color="brand"
-                  loading={registerMutation.isPending}
-                  mt="sm"
-                >
-                  Create account
-                </Button>
-              </Stack>
-            </form>
-
-            <Text size="sm" ta="center" c="dimmed">
-              Already have an account?{' '}
-              <Anchor component={Link} to="/login" c="brand" fw={600}>
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </Paper>
-      </Stack>
-    </Container>
+        <p className="text-center text-xs leading-5 text-muted-text">
+          By creating an account, you'll receive a verification code
+          at your email address.
+        </p>
+      </form>
+    </AuthLayout>
   );
 };
 
