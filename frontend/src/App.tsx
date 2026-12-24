@@ -1,6 +1,4 @@
-
 import { lazy, Suspense } from "react";
-import { Center, Loader } from "@mantine/core";
 import {
   Navigate,
   Route,
@@ -20,15 +18,19 @@ const WelcomePage = lazy(
 const LoginPage = lazy(
   () => import("./features/auth/pages/LoginPage"),
 );
+
 const RegisterPage = lazy(
   () => import("./features/auth/pages/RegisterPage"),
 );
+
 const VerifyEmailPage = lazy(
   () => import("./features/auth/pages/VerifyEmailPage"),
 );
+
 const ForgotPasswordPage = lazy(
   () => import("./features/auth/pages/ForgotPasswordPage"),
 );
+
 const ResetPasswordPage = lazy(
   () => import("./features/auth/pages/ResetPasswordPage"),
 );
@@ -36,31 +38,47 @@ const ResetPasswordPage = lazy(
 const DashboardPage = lazy(
   () => import("./features/dashboard/pages/DashboardPage"),
 );
+
 const OpportunitiesPage = lazy(
   () => import("./features/opportunities/pages/OpportunitiesPage"),
 );
+
 const RemindersPage = lazy(
   () => import("./features/opportunities/pages/RemindersPage"),
 );
+
 const CategoriesPage = lazy(
   () => import("./features/categories/pages/CategoriesPage"),
 );
+
 const AnalyticsPage = lazy(
   () => import("./features/analytics/pages/AnalyticsPage"),
 );
+
 const SettingsPage = lazy(
   () => import("./features/settings/pages/SettingsPage"),
+);
+
+const LoadingFallback = () => (
+  <div
+    className="flex min-h-dvh items-center justify-center bg-background"
+    role="status"
+    aria-label="Loading application"
+  >
+    <div className="flex flex-col items-center gap-4">
+      <span className="size-9 animate-spin rounded-full border-[3px] border-brand/20 border-t-brand" />
+      <span className="text-xs font-medium tracking-wide text-muted-text">
+        Loading...
+      </span>
+    </div>
+  </div>
 );
 
 const RootRedirect = () => {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <Center mih="100vh">
-        <Loader color="brand" size="md" />
-      </Center>
-    );
+    return <LoadingFallback />;
   }
 
   return isAuthenticated
@@ -70,13 +88,7 @@ const RootRedirect = () => {
 
 function App() {
   return (
-    <Suspense
-      fallback={
-        <Center mih="100vh">
-          <Loader color="brand" size="md" />
-        </Center>
-      }
-    >
+    <Suspense fallback={<LoadingFallback />}>
       <Routes>
         <Route path="/" element={<RootRedirect />} />
 

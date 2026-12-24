@@ -1,5 +1,6 @@
+
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { notifications } from "@mantine/notifications";
 import { motion } from "motion/react";
 import {
   IconBriefcase,
@@ -9,6 +10,8 @@ import {
   IconLogout,
   IconSettings,
   IconBell,
+  IconAlertCircle,
+  IconX,
 } from "@tabler/icons-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
@@ -59,16 +62,19 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
   const logoutMutation = useMutation({
     mutationFn: logout,
 
+    onMutate: () => {
+      setLogoutError(null);
+    },
+
     onError: () => {
-      notifications.show({
-        title: "Logout could not be confirmed",
-        message:
-          "You have been signed out locally, but the server may not have revoked your session. Check your connection.",
-        color: "red",
-      });
+      setLogoutError(
+        "You have been signed out locally, but the server may not have revoked your session. Check your connection.",
+      );
     },
 
     onSettled: () => {
@@ -89,10 +95,8 @@ const AppLayout = () => {
 
   return (
     <div className="min-h-dvh bg-background text-primary-text">
-
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-surface md:flex">
-
         {/* Brand */}
         <button
           type="button"
@@ -200,10 +204,8 @@ const AppLayout = () => {
 
       {/* Main workspace */}
       <div className="min-h-dvh md:pl-64">
-
         {/* Workspace topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-background border-b border-border px-4 sm:px-6 lg:px-8">
-
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background px-4 sm:px-6 lg:px-8">
           {/* Mobile brand / Desktop page title */}
           <div className="flex min-w-0 items-center">
             <button
@@ -254,6 +256,32 @@ const AppLayout = () => {
         onLogout={() => logoutMutation.mutate()}
         isLoggingOut={logoutMutation.isPending}
       />
+
+      {/* Logout error notification */}
+      {logoutError && (
+        <div
+          role="alert"
+          className="fixed bottom-24 right-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-xl border border-danger/30 bg-surface p-4 shadow-2xl md:bottom-6"
+        >
+          <IconAlertCircle
+            size={20}
+            className="mt-0.5 shrink-0 text-danger"
+          />
+
+          <p className="min-w-0 flex-1 text-sm leading-6 text-primary-text">
+            {logoutError}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setLogoutError(null)}
+            aria-label="Dismiss notification"
+            className="shrink-0 rounded-md p-1 text-muted-text transition-colors hover:bg-surface-elevated hover:text-primary-text"
+          >
+            <IconX size={17} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };
