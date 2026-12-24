@@ -16,6 +16,7 @@ import {
 import Button from "../../../app/components/ui/Button";
 import Card from "../../../app/components/ui/Card";
 import Badge from "../../../app/components/ui/Badge";
+import ScrollReveal from "../../../app/components/ScrollReveal";
 
 import AnalyticsCharts from "../components/AnalyticsCharts";
 
@@ -201,6 +202,7 @@ const AnalyticsPage = () => {
 
   return (
     <div className="flex min-w-0 flex-col gap-7 xl:gap-8">
+      <ScrollReveal>
       <section className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
@@ -230,7 +232,9 @@ const AnalyticsPage = () => {
           <span className="hidden sm:inline">Refresh</span>
         </Button>
       </section>
+      </ScrollReveal>
 
+      <ScrollReveal delay={0.06}>
       <section className="flex flex-col gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -274,13 +278,16 @@ const AnalyticsPage = () => {
           />
         </div>
       </section>
-
+      </ScrollReveal>
+      
+      <ScrollReveal delay={0.1}>
       <AnalyticsCharts
         applicationsOverTime={dashboard.applicationsOverTime}
         jobStatuses={dashboard.jobStatuses}
         gigStatuses={dashboard.gigStatuses}
         categoryBreakdown={dashboard.categoryBreakdown}
       />
+      </ScrollReveal>
     </div>
   );
 };

@@ -97,6 +97,28 @@ body {
   color: var(--app-text-primary);
 }
 
+
+/* =========================================
+   WORKSPACE BACKGROUND
+========================================= */
+
+.workspace-background {
+  background-color: var(--app-background);
+  background-image:
+    radial-gradient(
+      ellipse 55% 38% at 90% 0%,
+      rgb(182 255 46 / 5%),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 5% 85%,
+      rgb(182 255 46 / 2.5%),
+      transparent 75%
+    );
+  background-attachment: fixed;
+}
+
+
 #root {
   min-height: 100vh;
 }

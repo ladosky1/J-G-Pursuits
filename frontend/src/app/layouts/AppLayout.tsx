@@ -94,7 +94,7 @@ const AppLayout = () => {
     pageTitles[location.pathname] ?? "Workspace";
 
   return (
-    <div className="min-h-dvh bg-background text-primary-text">
+    <div className="min-h-dvh workspace-background text-primary-text">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-surface md:flex">
         {/* Brand */}

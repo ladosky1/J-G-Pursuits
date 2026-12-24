@@ -1,7 +1,10 @@
+
 import type {
   ButtonHTMLAttributes,
   ReactNode,
 } from "react";
+
+import LoadingIndicator from "../LoadingIndicator";
 
 type ButtonVariant =
   | "primary"
@@ -74,10 +77,7 @@ const Button = ({
       {...props}
     >
       {loading ? (
-        <span
-          aria-hidden="true"
-          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
+        <LoadingIndicator inline size="sm" tone="current" />
       ) : (
         leftIcon
       )}

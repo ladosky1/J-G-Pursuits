@@ -17,6 +17,8 @@ import {
   DashboardActivityChart,
   DashboardRecentOpportunities,
 } from "../components/DashboardActivitySections";
+import ScrollReveal from "../../../app/components/ScrollReveal";
+
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -102,6 +104,7 @@ const DashboardPage = () => {
   return (
     <div className="flex min-w-0 flex-col gap-6 xl:gap-7">
       {/* Dashboard heading */}
+    <ScrollReveal>
     <section className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
@@ -130,7 +133,9 @@ const DashboardPage = () => {
         <span className="hidden sm:inline">Refresh</span>
       </Button>
     </section>
+  </ScrollReveal>
       {/* Overview metrics */}
+    <ScrollReveal delay={0.05}>
       <section className="flex min-w-0 flex-col gap-4">
         <div>
           <h3 className="text-base font-bold text-primary-text">
@@ -143,8 +148,10 @@ const DashboardPage = () => {
 
         <DashboardOverview overview={dashboard.overview} />
       </section>
+      </ScrollReveal>
 
       {/* Pipeline first on mobile; reminders first on desktop */}
+      <ScrollReveal delay={0.08}>
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         <section className="order-2 flex min-w-0 flex-col gap-3 xl:order-1">
           <div>
@@ -182,8 +189,10 @@ const DashboardPage = () => {
           </div>
         </section>
       </div>
+      </ScrollReveal>
 
       {/* Recent opportunities first on mobile; activity first on desktop */}
+      <ScrollReveal delay={0.1}>
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         <section className="order-2 min-w-0 *:h-full xl:order-1">
           <DashboardActivityChart activity={dashboard.activityOverTime} />
@@ -193,6 +202,7 @@ const DashboardPage = () => {
           <DashboardRecentOpportunities />
         </section>
       </div>
+      </ScrollReveal>
     </div>
   );
 };
