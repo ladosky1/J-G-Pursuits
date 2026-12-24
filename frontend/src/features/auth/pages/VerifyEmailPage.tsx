@@ -1,40 +1,32 @@
-import { useState } from 'react';
-import axios from 'axios';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { useState } from "react";
+import axios from "axios";
 import {
   IconAlertCircle,
-  IconBriefcase2,
   IconMailCheck,
-} from '@tabler/icons-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+} from "@tabler/icons-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { authService } from '../services/authService';
+import Button from "../../../app/components/ui/Button";
+import Input from "../../../app/components/ui/Input";
+import AuthLayout from "../components/AuthLayout";
+import { authService } from "../services/authService";
 import {
   verifyEmailSchema,
   type VerifyEmailFormValues,
-} from '../schemas/authSchema';
+} from "../schemas/authSchema";
 
 const getErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message
-      ?? 'Email verification failed. Please try again.';
+    return (
+      error.response?.data?.message ??
+      "Email verification failed. Please try again."
+    );
   }
 
-  return 'Something went wrong. Please try again.';
+  return "Something went wrong. Please try again.";
 };
 
 interface VerifyEmailLocationState {
@@ -46,10 +38,8 @@ const VerifyEmailPage = () => {
   const navigate = useNavigate();
 
   const locationState = location.state as VerifyEmailLocationState | null;
-  const initialEmail = locationState?.email ?? '';
+  const initialEmail = locationState?.email ?? "";
 
-  const [showError, setShowError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
 
@@ -62,7 +52,7 @@ const VerifyEmailPage = () => {
     resolver: zodResolver(verifyEmailSchema),
     defaultValues: {
       email: initialEmail,
-      code: '',
+      code: "",
     },
   });
 
@@ -71,16 +61,10 @@ const VerifyEmailPage = () => {
       authService.verifyEmail(values),
 
     onSuccess: () => {
-      setShowError(null);
-
-      navigate('/login', {
+      navigate("/login", {
         replace: true,
-        state: { email: getValues('email') },
+        state: { email: getValues("email") },
       });
-    },
-
-    onError: (error: unknown) => {
-      setShowError(getErrorMessage(error));
     },
   });
 
@@ -91,7 +75,7 @@ const VerifyEmailPage = () => {
     onSuccess: (response) => {
       setResendError(null);
       setResendSuccess(
-        response.message || 'A new verification code has been sent.',
+        response.message || "A new verification code has been sent.",
       );
     },
 
@@ -102,13 +86,13 @@ const VerifyEmailPage = () => {
   });
 
   const onSubmit = (values: VerifyEmailFormValues) => {
-    setShowError(null);
-    setSuccessMessage(null);
+    setResendError(null);
+    setResendSuccess(null);
     verifyMutation.mutate(values);
   };
 
   const handleResend = () => {
-    const email = getValues('email').trim();
+    const email = getValues("email").trim();
 
     setResendError(null);
     setResendSuccess(null);
@@ -117,134 +101,105 @@ const VerifyEmailPage = () => {
   };
 
   return (
-    <Container size={460} px="md" py="xl">
-      <Stack gap="xl" justify="center" mih="85vh">
-        <Stack align="center" gap="sm">
-          <Group gap={8}>
-            <IconBriefcase2 size={30} color="#B6FF2E" stroke={2.2} />
-            <Title order={2} fw={800} c="white">
-              J&G<Text span c="brand">Pursuits</Text>
-            </Title>
-          </Group>
+    <AuthLayout
+      title="Verify your email"
+      description="Enter the six-digit verification code sent to your email address."
+      footer={
+        <>
+          Already verified?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand transition-colors hover:text-brand-hover"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-4"
+      >
+        {verifyMutation.isError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-5 text-danger"
+          >
+            <IconAlertCircle size={18} className="mt-0.5 shrink-0" />
+            <span>{getErrorMessage(verifyMutation.error)}</span>
+          </div>
+        )}
 
-          <Text c="dimmed" size="sm" ta="center">
-            One more step to get started.
-          </Text>
-        </Stack>
+        {resendError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-5 text-danger"
+          >
+            <IconAlertCircle size={18} className="mt-0.5 shrink-0" />
+            <span>{resendError}</span>
+          </div>
+        )}
 
-        <Paper
-          radius="lg"
-          p="xl"
-          withBorder
-          style={{
-            backgroundColor: '#23262F',
-            borderColor: '#414550',
-          }}
+        {resendSuccess && (
+          <div
+            role="status"
+            className="rounded-xl border border-success/30 bg-success/10 p-3 text-sm leading-5 text-success"
+          >
+            {resendSuccess}
+          </div>
+        )}
+
+        <Input
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          required
+          error={errors.email?.message}
+          {...register("email")}
+        />
+
+        <Input
+          label="Verification code"
+          placeholder="Enter 6-digit code"
+          inputMode="numeric"
+          maxLength={6}
+          autoComplete="one-time-code"
+          required
+          leftIcon={<IconMailCheck size={17} />}
+          error={errors.code?.message}
+          {...register("code")}
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          loading={verifyMutation.isPending}
         >
-          <Stack gap="lg">
-            <Stack align="center" gap="sm">
-              <IconMailCheck size={42} color="#B6FF2E" stroke={1.6} />
+          Verify email
+        </Button>
 
-              <Title order={3} c="white">
-                Verify your email
-              </Title>
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <p className="text-sm text-secondary-text">
+            Didn't receive the code?
+          </p>
 
-              <Text size="sm" c="dimmed" ta="center">
-                Enter the six-digit code sent to your email address.
-              </Text>
-            </Stack>
-
-            {showError && (
-              <Alert
-                icon={<IconAlertCircle size={18} />}
-                color="red"
-                variant="light"
-                radius="md">
-                {showError}
-              </Alert>
-            )}
-
-            {resendError && (
-              <Alert color="red" variant="light" radius="md">
-                {resendError}
-              </Alert>
-            )}
-
-            {resendSuccess && (
-              <Alert color="green" variant="light" radius="md">
-                {resendSuccess}
-              </Alert>
-            )}
-
-            {successMessage && (
-              <Alert color="green" variant="light" radius="md">
-                {successMessage}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <Stack gap="md">
-                <TextInput
-                  label="Email address"
-                  placeholder="you@example.com"
-                  type="email"
-                  autoComplete="email"
-                  {...register('email')}
-                  error={errors.email?.message}
-                  size="md"
-                  radius="md"/>
-
-                <TextInput
-                  label="Verification code"
-                  placeholder="Enter 6-digit code"
-                  inputMode="numeric"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  {...register('code')}
-                  error={errors.code?.message}
-                  size="md"
-                  radius="md"
-                />
-
-                <Button
-                  type="submit"
-                  fullWidth
-                  size="md"
-                  radius="md"
-                  color="brand"
-                  loading={verifyMutation.isPending}
-                >
-                  Verify email
-                </Button>
-              </Stack>
-            </form>
-
-            <Stack gap="xs" align="center">
-              <Text size="sm" c="dimmed">
-                Didn't receive the code?
-              </Text>
-
-              <Button
-                variant="subtle"
-                color="brand"
-                size="sm"
-                loading={resendMutation.isPending}
-                disabled={verifyMutation.isPending}
-                onClick={handleResend}>
-                Resend verification code
-              </Button>
-            </Stack>
-
-            <Text size="sm" ta="center" c="dimmed">
-              Already verified?{' '}
-              <Anchor component={Link} to="/login" c="brand" fw={600}>
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </Paper>
-      </Stack>
-    </Container>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            loading={resendMutation.isPending}
+            disabled={verifyMutation.isPending}
+            onClick={handleResend}
+          >
+            Resend verification code
+          </Button>
+        </div>
+      </form>
+    </AuthLayout>
   );
 };
 

@@ -1,41 +1,34 @@
-import { useState } from 'react';
-import axios from 'axios';
-import {
-  Alert,
-  Anchor,
-  Button,
-  Container,
-  Group,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { useState } from "react";
+import axios from "axios";
 import {
   IconAlertCircle,
-  IconBriefcase2,
+  IconEye,
+  IconEyeOff,
   IconLock,
-} from '@tabler/icons-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+} from "@tabler/icons-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { authService } from '../services/authService';
+import Button from "../../../app/components/ui/Button";
+import Input from "../../../app/components/ui/Input";
+import AuthLayout from "../components/AuthLayout";
+import { authService } from "../services/authService";
 import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
-} from '../schemas/authSchema';
+} from "../schemas/authSchema";
 
 const getErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message
-      ?? 'Unable to reset your password. Please try again.';
+    return (
+      error.response?.data?.message ??
+      "Unable to reset your password. Please try again."
+    );
   }
 
-  return 'Something went wrong. Please try again.';
+  return "Something went wrong. Please try again.";
 };
 
 interface ResetPasswordLocationState {
@@ -47,9 +40,10 @@ const ResetPasswordPage = () => {
   const navigate = useNavigate();
 
   const locationState = location.state as ResetPasswordLocationState | null;
-  const initialEmail = locationState?.email ?? '';
+  const initialEmail = locationState?.email ?? "";
 
-  const [showError, setShowError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const {
     register,
@@ -59,9 +53,9 @@ const ResetPasswordPage = () => {
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
       email: initialEmail,
-      code: '',
-      newPassword: '',
-      confirmPassword: '',
+      code: "",
+      newPassword: "",
+      confirmPassword: "",
     },
   });
 
@@ -74,139 +68,145 @@ const ResetPasswordPage = () => {
       }),
 
     onSuccess: () => {
-      navigate('/login', {
+      navigate("/login", {
         replace: true,
-        state: { message: 'Password reset successfully. Sign in with your new password.' },
+        state: {
+          message:
+            "Password reset successfully. Sign in with your new password.",
+        },
       });
-    },
-
-    onError: (error: unknown) => {
-      setShowError(getErrorMessage(error));
     },
   });
 
   const onSubmit = (values: ResetPasswordFormValues) => {
-    setShowError(null);
     resetPasswordMutation.mutate(values);
   };
 
   return (
-    <Container size={460} px="md" py="xl">
-      <Stack gap="xl" justify="center" mih="85vh">
-        <Stack align="center" gap="sm">
-          <Group gap={8}>
-            <IconBriefcase2 size={30} color="#B6FF2E" stroke={2.2} />
-            <Title order={2} fw={800} c="white">
-              J&G<Text span c="brand">Pursuits</Text>
-            </Title>
-          </Group>
+    <AuthLayout
+      title="Reset your password"
+      description="Enter the reset code sent to your email and choose a new password."
+      footer={
+        <>
+          Remembered your password?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand transition-colors hover:text-brand-hover"
+          >
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-3 sm:space-y-3"
+      >
+        {resetPasswordMutation.isError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm leading-5 text-danger"
+          >
+            <IconAlertCircle size={18} className="mt-0.5 shrink-0" />
+            <span>{getErrorMessage(resetPasswordMutation.error)}</span>
+          </div>
+        )}
 
-          <Text c="dimmed" size="sm" ta="center">
-            Secure your account and get back on track.
-          </Text>
-        </Stack>
+        <Input
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          required
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
-        <Paper
-          radius="lg"
-          p="xl"
-          withBorder
-          style={{
-            backgroundColor: '#23262F',
-            borderColor: '#414550',
-          }}
+        <Input
+          label="Reset code"
+          placeholder="Enter 6-digit code"
+          inputMode="numeric"
+          maxLength={6}
+          autoComplete="one-time-code"
+          required
+          error={errors.code?.message}
+          {...register("code")}
+        />
+
+        <Input
+          label="New password"
+          type={showPassword ? "text" : "password"}
+          placeholder="Create a new password"
+          autoComplete="new-password"
+          required
+          hint="Use at least 8 characters."
+          error={errors.newPassword?.message}
+          leftIcon={<IconLock size={17} />}
+          rightElement={
+            <button
+              type="button"
+              onClick={() =>
+                setShowPassword((current) => !current)
+              }
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
+              aria-pressed={showPassword}
+              className="rounded-md p-1 text-muted-text transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {showPassword ? (
+                <IconEyeOff size={18} />
+              ) : (
+                <IconEye size={18} />
+              )}
+            </button>
+          }
+          {...register("newPassword")}
+        />
+
+        <Input
+          label="Confirm new password"
+          type={showConfirmPassword ? "text" : "password"}
+          placeholder="Enter your new password again"
+          autoComplete="new-password"
+          required
+          error={errors.confirmPassword?.message}
+          rightElement={
+            <button
+              type="button"
+              onClick={() =>
+                setShowConfirmPassword((current) => !current)
+              }
+              aria-label={
+                showConfirmPassword
+                  ? "Hide confirmation password"
+                  : "Show confirmation password"
+              }
+              aria-pressed={showConfirmPassword}
+              className="rounded-md p-1 text-muted-text transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {showConfirmPassword ? (
+                <IconEyeOff size={18} />
+              ) : (
+                <IconEye size={18} />
+              )}
+            </button>
+          }
+          {...register("confirmPassword")}
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          loading={resetPasswordMutation.isPending}
         >
-          <Stack gap="lg">
-            <Stack gap={4}>
-              <Title order={3} c="white">
-                Reset your password
-              </Title>
-              <Text size="sm" c="dimmed">
-                Enter the reset code sent to your email and choose a new password.
-              </Text>
-            </Stack>
-
-            {showError && (
-              <Alert
-                icon={<IconAlertCircle size={18} />}
-                color="red"
-                variant="light"
-                radius="md"
-              >
-                {showError}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <Stack gap="md">
-                <TextInput
-                  label="Email address"
-                  placeholder="you@example.com"
-                  type="email"
-                  autoComplete="email"
-                  {...register('email')}
-                  error={errors.email?.message}
-                  size="md"
-                  radius="md"
-                />
-
-                <TextInput
-                  label="Reset code"
-                  placeholder="Enter 6-digit code"
-                  inputMode="numeric"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  {...register('code')}
-                  error={errors.code?.message}
-                  size="md"
-                  radius="md"
-                />
-
-                <PasswordInput
-                  label="New password"
-                  placeholder="Create a new password"
-                  autoComplete="new-password"
-                  leftSection={<IconLock size={16} />}
-                  {...register('newPassword')}
-                  error={errors.newPassword?.message}
-                  description="Use at least 8 characters."
-                  size="md"
-                  radius="md"
-                />
-
-                <PasswordInput
-                  label="Confirm new password"
-                  placeholder="Enter your new password again"
-                  autoComplete="new-password"
-                  {...register('confirmPassword')}
-                  error={errors.confirmPassword?.message}
-                  size="md"
-                  radius="md"
-                />
-
-                <Button
-                  type="submit"
-                  fullWidth
-                  size="md"
-                  radius="md"
-                  color="brand"
-                  loading={resetPasswordMutation.isPending}
-                  mt="sm"
-                >
-                  Reset password
-                </Button>
-              </Stack>
-            </form>
-
-            <Text size="sm" ta="center" c="dimmed">
-              Remembered your password?{' '}
-              <Anchor component={Link} to="/login" c="brand" fw={600}>
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </Paper>
-      </Stack>
-    </Container>
+          Reset password
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 
