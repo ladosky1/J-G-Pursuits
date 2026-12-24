@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+
+import { useState, type FormEvent } from "react";
 import {
   IconAlertCircle,
   IconCalendar,
@@ -67,6 +68,41 @@ const EditOpportunityModal = ({
   opened,
   onClose,
 }: EditOpportunityModalProps) => {
+  if (!opened) {
+    return (
+      <Modal
+        opened={false}
+        onClose={onClose}
+        title="Edit opportunity"
+        description="Update the details and keep your opportunity information current."
+        size="lg"
+      >
+        {null}
+      </Modal>
+    );
+  }
+
+  return (
+    <EditOpportunityForm
+      key={opportunity._id}
+      opportunity={opportunity}
+      opened={opened}
+      onClose={onClose}
+    />
+  );
+};
+
+interface EditOpportunityFormProps {
+  opportunity: Opportunity;
+  opened: boolean;
+  onClose: () => void;
+}
+
+const EditOpportunityForm = ({
+  opportunity,
+  opened,
+  onClose,
+}: EditOpportunityFormProps) => {
   const [title, setTitle] = useState(opportunity.title);
   const [organizationName, setOrganizationName] = useState(
     opportunity.organizationName ?? "",
@@ -89,21 +125,6 @@ const EditOpportunityModal = ({
   } = useCategories();
 
   const updateOpportunity = useUpdateOpportunity();
-
-  // Refresh form values whenever a different opportunity is opened.
-  useEffect(() => {
-    if (!opened) return;
-
-    setTitle(opportunity.title);
-    setOrganizationName(opportunity.organizationName ?? "");
-    setCategoryId(opportunity.category?._id ?? null);
-    setStatus(opportunity.status);
-    setLink(opportunity.link ?? "");
-    setNotes(opportunity.notes ?? "");
-    setFollowUpAt(toDateTimeLocal(opportunity.followUpAt));
-
-    updateOpportunity.reset();
-  }, [opened, opportunity._id]);
 
   const categories = (categoriesData?.categories ?? []).filter(
     (category) => category.type === opportunity.type,

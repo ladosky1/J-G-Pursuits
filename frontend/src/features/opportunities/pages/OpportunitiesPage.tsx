@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   IconAdjustmentsHorizontal,
@@ -38,25 +39,22 @@ const OpportunitiesPage = () => {
     location.state as { openCreateOpportunity?: boolean } | null
   )?.openCreateOpportunity;
 
-  useEffect(() => {
-    if (!shouldOpenCreateOpportunity) return;
+  const isCreateModalVisible =
+    isCreateModalOpen || Boolean(shouldOpenCreateOpportunity);
 
-    setIsCreateModalOpen(true);
+  const handleCloseCreateModal = () => {
+    setIsCreateModalOpen(false);
 
-    navigate(
-      `${location.pathname}${location.search}${location.hash}`,
-      {
-        replace: true,
-        state: null,
-      },
-    );
-  }, [
-    shouldOpenCreateOpportunity,
-    location.pathname,
-    location.search,
-    location.hash,
-    navigate,
-  ]);
+    if (shouldOpenCreateOpportunity) {
+      navigate(
+        `${location.pathname}${location.search}${location.hash}`,
+        {
+          replace: true,
+          state: null,
+        },
+      );
+    }
+  };
 
   const {
     activeTab,
@@ -447,8 +445,8 @@ const OpportunitiesPage = () => {
       </div>
 
       <CreateOpportunityModal
-        opened={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        opened={isCreateModalVisible}
+        onClose={handleCloseCreateModal}
       />
     </>
   );

@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -31,11 +30,14 @@ const MobileNavigation = ({
   onLogout,
   isLoggingOut,
 }: MobileNavigationProps) => {
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [openMoreRoute, setOpenMoreRoute] = useState<string | null>(null);
   const navigationRef = useRef<HTMLDivElement>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  const routeKey = `${location.pathname}${location.search}`;
+  const isMoreOpen = openMoreRoute === routeKey;
 
   useEffect(() => {
     const handleOutsideClick = (event: PointerEvent) => {
@@ -43,13 +45,13 @@ const MobileNavigation = ({
         navigationRef.current &&
         !navigationRef.current.contains(event.target as Node)
       ) {
-        setIsMoreOpen(false);
+        setOpenMoreRoute(null);
       }
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsMoreOpen(false);
+        setOpenMoreRoute(null);
       }
     };
 
@@ -61,10 +63,6 @@ const MobileNavigation = ({
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
-
-  useEffect(() => {
-    setIsMoreOpen(false);
-  }, [location.pathname, location.search]);
 
   const isMoreActive = moreNavigation.some(
     (item) => item.path === location.pathname,
@@ -126,7 +124,7 @@ const MobileNavigation = ({
                 key={path}
                 type="button"
                 onClick={() => {
-                  setIsMoreOpen(false);
+                  setOpenMoreRoute(null);
                   navigate(path);
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors ${
@@ -163,11 +161,7 @@ const MobileNavigation = ({
       >
         {renderLink("Home", "/dashboard", IconHome)}
 
-        {renderLink(
-          "Opportunities",
-          "/opportunities",
-          IconBriefcase,
-        )}
+        {renderLink("Opportunities", "/opportunities", IconBriefcase)}
 
         <motion.button
           type="button"
@@ -186,7 +180,9 @@ const MobileNavigation = ({
           type="button"
           aria-label="More navigation options"
           aria-expanded={isMoreOpen}
-          onClick={() => setIsMoreOpen((current) => !current)}
+          onClick={() =>
+            setOpenMoreRoute(isMoreOpen ? null : routeKey)
+          }
           className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1 transition-colors duration-150 ${
             isMoreActive || isMoreOpen
               ? "text-brand"
