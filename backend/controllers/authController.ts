@@ -33,9 +33,7 @@ import {
 const getRefreshCookieOptions = () => ({
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: (
-        process.env.NODE_ENV === "production" ? "none" : "lax"
-    ) as "none" | "lax",
+    sameSite: "lax" as const,
     path: "/",
 });
 
