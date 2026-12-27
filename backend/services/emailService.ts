@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { env } from "../config/env.js";
 import { AppError } from "../errors/AppError.js";
 
 interface AuthEmailContent {
@@ -152,62 +152,65 @@ const createAuthEmailTemplate = ({
     return { html, text };
 };
 
-const createTransporter = () => {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT);
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-
-    if (
-        !host ||
-        !Number.isInteger(port) ||
-        port <= 0 ||
-        !user ||
-        !pass
-    ) {
-        throw new Error("SMTP email configuration is incomplete");
-    }
-
-    return nodemailer.createTransport({
-        host,
-        port,
-        secure: process.env.SMTP_SECURE === "true",
-        auth: {
-            user,
-            pass,
-        },
-    });
-};
-
-const sendAuthEmail = async (
-    to: string,
-    content: AuthEmailContent,
-): Promise<void> => {
-    const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-
-    if (!from) {
-        throw new Error("EMAIL_FROM is not configured");
-    }
-
-    const transporter = createTransporter();
-    const template = createAuthEmailTemplate(content);
-
+const sendViaResend = async ({
+    to,
+    subject,
+    html,
+    text,
+}: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+}): Promise<void> => {
     try {
-        await transporter.sendMail({
-            from,
-            to,
-            subject: content.title,
-            text: template.text,
-            html: template.html,
+        const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${env.RESEND_API_KEY}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                from: env.EMAIL_FROM,
+                to: [to],
+                subject,
+                html,
+                text,
+            }),
         });
+
+        if (!response.ok) {
+            const errorDetails = await response.text();
+
+            console.error("Resend email delivery failed:", {
+                status: response.status,
+                details: errorDetails,
+            });
+
+            throw new Error(`Resend API returned ${response.status}`);
+        }
     } catch (error) {
-        console.error("Authentication email delivery failed:", error);
+        console.error("Email delivery failed:", error);
 
         throw new AppError(
             "We could not send the email. Please try again later.",
             503,
         );
     }
+};
+
+const sendAuthEmail = async (
+    to: string,
+    content: AuthEmailContent,
+): Promise<void> => {
+    const template = createAuthEmailTemplate(content);
+
+    await sendViaResend({
+        to,
+        subject: content.title,
+        html: template.html,
+        text: template.text,
+    });
 };
 
 export const sendVerificationEmail = async (
@@ -269,12 +272,6 @@ export const sendFollowUpReminderEmail = async (
     to: string,
     content: FollowUpReminderEmailContent,
 ): Promise<void> => {
-    const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-
-    if (!from) {
-        throw new Error("EMAIL_FROM is not configured");
-    }
-
     const safeName = escapeHtml(content.name);
     const safeTitle = escapeHtml(content.opportunityTitle);
     const safeOrganization = escapeHtml(
@@ -382,22 +379,10 @@ export const sendFollowUpReminderEmail = async (
 </body>
 </html>`;
 
-    const transporter = createTransporter();
-
-    try {
-        await transporter.sendMail({
-            from,
-            to,
-            subject,
-            text,
-            html,
-        });
-    } catch (error) {
-        console.error("Follow-up reminder email delivery failed:", error);
-
-        throw new AppError(
-            "We could not send the follow-up reminder email.",
-            503,
-        );
-    }
+    await sendViaResend({
+        to,
+        subject,
+        html,
+        text,
+    });
 };

@@ -16,6 +16,9 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { startReminderScheduler } from "./services/reminderScheduler.js";
 
 const app = express();
+
+app.set("trust proxy", 1);
+
 app.use("/api/health", healthRoutes);
 
 app.use(helmet());

@@ -9,12 +9,8 @@ const envSchema = z
 
         CLIENT_URL: z.string().trim().url(),
 
-        SMTP_HOST: z.string().trim().min(1),
-        SMTP_PORT: z.coerce.number().int().min(1).max(65535),
-        SMTP_SECURE: z.enum(["true", "false"]).transform((value) => value === "true"),
-        SMTP_USER: z.string().trim().min(1),
-        SMTP_PASS: z.string().min(1),
-        EMAIL_FROM: z.string().trim().min(1).optional(),
+        RESEND_API_KEY: z.string().trim().min(1),
+        EMAIL_FROM: z.string().trim().min(1),
 
         PORT: z.coerce.number().int().min(1).max(65535).default(5000),
         NODE_ENV: z

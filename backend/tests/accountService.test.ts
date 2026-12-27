@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { createHash } from "node:crypto";
-import { createServer, type Server } from "node:net";
 import express from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
@@ -16,7 +15,11 @@ import { hashVerificationCode } from "../utils/verificationCode.js";
 
 describe("Account email change", () => {
     let mongo: MongoMemoryServer;
-    let smtpServer: Server;
+    let originalFetch: typeof fetch;
+    const resendRequests: Array<{
+        url: string;
+        init?: RequestInit;
+    }> = [];
     let appServer: ReturnType<ReturnType<typeof express>["listen"]>;
     let baseUrl: string;
 
@@ -32,96 +35,33 @@ describe("Account email change", () => {
     const hashToken = (token: string): string =>
         createHash("sha256").update(token).digest("hex");
 
-    // Minimal local SMTP sink for Nodemailer. It accepts test messages and
-    // discards them; no real email is sent.
-    const startSmtpSink = async (): Promise<Server> => {
-        const server = createServer((socket) => {
-            socket.setEncoding("utf8");
-            socket.write("220 localhost ESMTP test sink\r\n");
+    const installResendMock = (): void => {
+        originalFetch = globalThis.fetch;
 
-            let buffer = "";
-            let readingData = false;
-            let messageData = "";
+        globalThis.fetch = async (
+            input: RequestInfo | URL,
+            init?: RequestInit,
+        ): Promise<Response> => {
+            const url = input instanceof Request
+                ? input.url
+                : String(input);
 
-            socket.on("data", (chunk: string) => {
-                buffer += chunk;
+            if (url === "https://api.resend.com/emails") {
+                resendRequests.push({ url, init });
 
-                while (buffer.length > 0) {
-                    if (readingData) {
-                        const end = buffer.indexOf("\r\n.\r\n");
+                return new Response(
+                    JSON.stringify({ id: "test-resend-email-id" }),
+                    {
+                        status: 200,
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                    },
+                );
+            }
 
-                        if (end === -1) {
-                            messageData += buffer;
-                            buffer = "";
-                            return;
-                        }
-
-                        messageData += buffer.slice(0, end);
-                        buffer = buffer.slice(end + 5);
-                        readingData = false;
-                        messageData = "";
-                        socket.write("250 2.0.0 Message accepted\r\n");
-                        continue;
-                    }
-
-                    const lineEnd = buffer.indexOf("\r\n");
-                    if (lineEnd === -1) return;
-
-                    const line = buffer.slice(0, lineEnd);
-                    buffer = buffer.slice(lineEnd + 2);
-
-                    const command = line.toUpperCase();
-
-                    if (command.startsWith("EHLO") || command.startsWith("HELO")) {
-                        socket.write(
-                            "250-localhost\r\n" +
-                                "250-AUTH PLAIN LOGIN\r\n" +
-                                "250 8BITMIME\r\n",
-                        );
-                    } else if (command.startsWith("AUTH ")) {
-                        socket.write("235 2.7.0 Authentication successful\r\n");
-                    } else if (command.startsWith("MAIL FROM:")) {
-                        socket.write("250 2.1.0 Sender accepted\r\n");
-                    } else if (command.startsWith("RCPT TO:")) {
-                        socket.write("250 2.1.5 Recipient accepted\r\n");
-                    } else if (command === "DATA") {
-                        readingData = true;
-                        socket.write("354 End data with <CR><LF>.<CR><LF>\r\n");
-                    } else if (command === "RSET") {
-                        socket.write("250 2.0.0 Reset\r\n");
-                    } else if (command === "NOOP") {
-                        socket.write("250 2.0.0 OK\r\n");
-                    } else if (command === "QUIT") {
-                        socket.write("221 2.0.0 Bye\r\n");
-                        socket.end();
-                    } else {
-                        socket.write("250 2.0.0 OK\r\n");
-                    }
-                }
-            });
-        });
-
-        await new Promise<void>((resolve, reject) => {
-            server.once("error", reject);
-            server.listen(0, "127.0.0.1", () => {
-                server.removeListener("error", reject);
-                resolve();
-            });
-        });
-
-        const address = server.address();
-        if (!address || typeof address === "string") {
-            throw new Error("Could not determine test SMTP port");
-        }
-
-        process.env.SMTP_HOST = "127.0.0.1";
-        process.env.SMTP_PORT = String(address.port);
-        process.env.SMTP_SECURE = "false";
-        process.env.SMTP_USER = "test-user";
-        process.env.SMTP_PASS = "test-password";
-        process.env.EMAIL_FROM = "test@example.com";
-
-        return server;
+            return originalFetch(input, init);
+        };
     };
 
     const authHeaders = () => ({
@@ -181,7 +121,7 @@ describe("Account email change", () => {
         mongo = await MongoMemoryServer.create();
         await mongoose.connect(mongo.getUri());
 
-        smtpServer = await startSmtpSink();
+        installResendMock();
 
         const app = express();
         app.use(express.json());
@@ -202,6 +142,8 @@ describe("Account email change", () => {
     });
 
     beforeEach(async () => {
+        resendRequests.length = 0;
+
         await Promise.all([
             PendingEmailChange.deleteMany({}),
             RefreshSession.deleteMany({}),
@@ -241,12 +183,7 @@ describe("Account email change", () => {
             });
         });
 
-        await new Promise<void>((resolve, reject) => {
-            smtpServer.close((error) => {
-                if (error) reject(error);
-                else resolve();
-            });
-        });
+        globalThis.fetch = originalFetch;
 
         await mongoose.disconnect();
         await mongo.stop();
@@ -316,6 +253,24 @@ describe("Account email change", () => {
 
             assert.equal(response.status, 200);
 
+            assert.equal(resendRequests.length, 1);
+
+            const emailPayload = JSON.parse(
+                String(resendRequests[0]?.init?.body),
+            ) as {
+                to: string[];
+                subject: string;
+            };
+
+            assert.deepEqual(emailPayload.to, [
+                "new-email-change@example.com",
+            ]);
+
+            assert.equal(
+                emailPayload.subject,
+                "Confirm your email change",
+            );
+
             const pending = await PendingEmailChange.findOne({
                 user: userId,
             }).select("+verificationCodeHash");
@@ -338,6 +293,16 @@ describe("Account email change", () => {
 
             assert.equal(response.status, 200);
 
+            assert.equal(resendRequests.length, 1);
+
+            const emailPayload = JSON.parse(
+                String(resendRequests[0]?.init?.body),
+            ) as { to: string[] };
+
+            assert.deepEqual(emailPayload.to, [
+                "new-email-change@example.com",
+            ]);
+
             const pending = await PendingEmailChange.findOne({ user: userId });
             assert.equal(pending?.email, "new-email-change@example.com");
         });
@@ -353,6 +318,16 @@ describe("Account email change", () => {
             );
 
             assert.equal(response.status, 200);
+
+            assert.equal(resendRequests.length, 1);
+
+            const emailPayload = JSON.parse(
+                String(resendRequests[0]?.init?.body),
+            ) as { to: string[] };
+
+            assert.deepEqual(emailPayload.to, [
+                "replacement-email@example.com",
+            ]);
 
             const pendingChanges = await PendingEmailChange.find({
                 user: userId,
