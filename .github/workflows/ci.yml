@@ -42,6 +42,15 @@ jobs:
 
       - name: Run tests
         run: npm test
+        env:
+          NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:27017/jgpursuits-test
+          JWT_SECRET: test-only-jwt-secret
+          AUTH_CODE_SECRET: test-only-auth-code-secret
+          CLIENT_URL: http://localhost:5173
+          RESEND_API_KEY: re_test_placeholder
+          EMAIL_FROM: "J&GPursuits <noreply@pulsehub.com.ng>"
+          APP_TIME_ZONE: Africa/Lagos
 
   frontend:
     name: Frontend checks
