@@ -222,7 +222,7 @@ AUTH_CODE_SECRET=your_auth_code_secret
 CLIENT_URL=http://localhost:5173
 
 RESEND_API_KEY=re_your_resend_api_key
-EMAIL_FROM=your_sender_email
+EMAIL_FROM=J&GPursuits <noreply@your-verified-domain.com>
 
 PORT=5000
 NODE_ENV=development
@@ -233,8 +233,6 @@ including email verification, password resets, email changes, and reminders.
 
 Configure `EMAIL_FROM` with an address belonging to a domain verified
 in your Resend account.
-
-Never commit your actual `.env` file or expose API keys and secrets.
 
 Use real credentials in your local environment. Never commit `.env` files or expose secrets in source control.
 
