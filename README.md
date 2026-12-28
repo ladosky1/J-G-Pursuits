@@ -86,7 +86,7 @@ The project evolved from a frontend-only job application tracker into a full-sta
 | JWT | Authentication |
 | bcryptjs | Password hashing |
 | Zod | Request and environment validation |
-| Nodemailer | Email delivery |
+| Resend API | Transactional email delivery |
 | Helmet | HTTP security headers |
 | express-rate-limit | Request rate limiting |
 
@@ -101,7 +101,7 @@ The project evolved from a frontend-only job application tracker into a full-sta
 ## Project Structure
 
 ```text
-JobApplyTracker-v2/
+J-G-Pursuits/
 │
 ├── .github/
 │   └── workflows/
@@ -191,14 +191,15 @@ Install the following:
 - Node.js 24 or a compatible supported version.
 - npm.
 - MongoDB database (local or MongoDB Atlas).
-- An SMTP provider for email delivery.
+- Resend account and API key.
+- A verified sending domain in Resend.
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/ladosky1/JobApplyTracker-v2.git
+git clone https://github.com/ladosky1/J-G-Pursuits.git
 
-cd JobApplyTracker-v2
+cd J-G-Pursuits
 ```
 
 ### 2. Set up the backend
@@ -220,18 +221,20 @@ AUTH_CODE_SECRET=your_auth_code_secret
 
 CLIENT_URL=http://localhost:5173
 
-SMTP_HOST=your_smtp_host
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your_smtp_username
-SMTP_PASS=your_smtp_password
-
+RESEND_API_KEY=re_your_resend_api_key
 EMAIL_FROM=your_sender_email
 
 PORT=5000
 NODE_ENV=development
 APP_TIME_ZONE=UTC
 ```
+The backend uses the Resend API over HTTPS for transactional emails,
+including email verification, password resets, email changes, and reminders.
+
+Configure `EMAIL_FROM` with an address belonging to a domain verified
+in your Resend account.
+
+Never commit your actual `.env` file or expose API keys and secrets.
 
 Use real credentials in your local environment. Never commit `.env` files or expose secrets in source control.
 
@@ -387,4 +390,4 @@ Deployment and production configuration are handled separately from local develo
 
 ## Repository
 
-[GitHub — JobApplyTracker-v2](https://github.com/ladosky1/JobApplyTracker-v2)
+[GitHub — J&GPursuits](https://github.com/ladosky1/J-G-Pursuits)
